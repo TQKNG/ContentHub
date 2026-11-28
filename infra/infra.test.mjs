@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const infraDir = dirname(fileURLToPath(import.meta.url));
+const modulesDir = join(infraDir, "modules");
+const SECRET_PARAMS = ["sqlAdminPassword", "directusKey", "directusSecret", "licenseKey"];
+
+function read(path) {
+  return readFileSync(path, "utf8");
+}
+
+const moduleFiles = readdirSync(modulesDir).filter((name) => name.endsWith(".bicep"));
+const sources = {
+  "main.bicep": read(join(infraDir, "main.bicep")),
+  ...Object.fromEntries(moduleFiles.map((name) => [`modules/${name}`, read(join(modulesDir, name))]))
+};
+const allBicep = Object.values(sources).join("\n");
+const params = read(join(infraDir, "main.bicepparam"));
+
+test("AC2: definition declares each required component", () => {
+  for (const expected of [
+    "Microsoft.OperationalInsights/workspaces",
+    "Microsoft.App/managedEnvironments",
+    "Microsoft.App/containerApps",
+    "Microsoft.Sql/servers",
+    "Microsoft.Sql/servers/databases",
+    "Microsoft.Storage/storageAccounts",
+    "Microsoft.Network/virtualNetworks",
+    "Microsoft.Network/privateEndpoints",
+    "Microsoft.Network/privateDnsZones"
+  ]) {
+    assert.ok(allBicep.includes(expected), `missing ${expected}`);
+  }
+});
+
+test("AC3: service size and replica limits", () => {
+  assert.match(allBicep, /cpu:\s*json\('1(?:\.0)?'\)/);
+  assert.match(allBicep, /memory:\s*'2Gi'/);
+  assert.match(allBicep, /minReplicas:\s*0\b/);
+  assert.match(allBicep, /maxReplicas:\s*1\b/);
+});
+
+test("AC4: ingress is external, encrypted-only, on the service port", () => {
+  assert.match(allBicep, /external:\s*true/);
+  assert.match(allBicep, /allowInsecure:\s*false/);
+  assert.match(allBicep, /targetPort:\s*8055\b/);
+});
+
+test("AC5: image is pinned to an explicit version", () => {
+  const images = [...allBicep.matchAll(/image:\s*([^\n]+)/g)].map((match) => match[1]);
+  assert.ok(images.length > 0, "no image reference found");
+  assert.ok(!/latest/i.test(allBicep + params), "floating tag found");
+  assert.match(params, /param directusVersion = '\d+\.\d+\.\d+'/);
+});
+
+test("AC6: database is Basic, 2 GB, encrypted only", () => {
+  assert.match(allBicep, /name:\s*'Basic'/);
+  assert.match(allBicep, /maxSizeBytes:\s*2147483648\b/);
+  assert.match(allBicep, /minimalTlsVersion:\s*'1\.2'/);
+  assert.match(allBicep, /DB_OPTIONS__ENCRYPT/);
+  assert.match(allBicep, /DB_OPTIONS__TRUST_SERVER_CERTIFICATE[\s\S]{0,40}'false'/);
+});
+
+test("AC7: database has no public access and no firewall rules", () => {
+  assert.match(allBicep, /publicNetworkAccess:\s*'Disabled'/);
+  assert.ok(!/firewallRules/i.test(allBicep), "firewall rule resource found");
+  assert.ok(!/startIpAddress|endIpAddress/i.test(allBicep), "firewall address range found");
+  assert.match(allBicep, /privatelink\$\{environment\(\)\.suffixes\.sqlServerHostname\}/);
+});
+
+test("AC8: object storage is private and secure-transfer only", () => {
+  assert.match(allBicep, /allowBlobPublicAccess:\s*false/);
+  assert.match(allBicep, /supportsHttpsTrafficOnly:\s*true/);
+  assert.match(allBicep, /publicAccess:\s*'None'/);
+  assert.match(allBicep, /name:\s*'Standard_LRS'/);
+  assert.equal((allBicep.match(/blobServices\/containers@/g) ?? []).length, 1);
+});
+
+test("AC9/AC11: secrets are secure parameters without defaults and not in the parameter file", () => {
+  for (const name of SECRET_PARAMS) {
+    assert.match(sources["main.bicep"], new RegExp(`@secure\\(\\)\\s*\\nparam ${name} string\\s*\\n`), `${name} must be @secure with no default`);
+    assert.ok(!params.includes(name), `${name} must not appear in the parameter file`);
+  }
+  assert.match(allBicep, /listKeys\(/);
+  assert.match(allBicep, /LICENSE_KEY/);
+});
+
+test("AC11: no outputs expose secrets", () => {
+  const outputs = [...allBicep.matchAll(/^output\s+(\w+)/gm)].map((match) => match[1]);
+  for (const name of outputs) {
+    assert.ok(!/key|secret|password|license/i.test(name), `output ${name} may expose a secret`);
+  }
+});
+
+test("AC13: every taggable top-level resource is tagged with owner, environment and purpose", () => {
+  for (const [file, source] of Object.entries(sources)) {
+    const blocks = source.split(/^resource\s/m).slice(1);
+    for (const block of blocks) {
+      if (/^\w+\s+'[^']+'\s+existing\s*=/.test(block)) {
+        continue;
+      }
+      if (/^\w+\s+'[^']+'\s*=\s*\{[\s\S]*?\n {2}parent:/.test(block.split(/\n}\n/)[0] + "\n}")) {
+        continue;
+      }
+      assert.match(block.split(/\n}\n/)[0], /\n {2}tags:\s*tags\b/, `${file}: resource ${block.split(" ")[0]} lacks tags`);
+    }
+  }
+  assert.match(sources["main.bicep"], /owner/);
+  assert.match(sources["main.bicep"], /environment/);
+  assert.match(sources["main.bicep"], /purpose/);
+});
+
+test("AC14: everything is placed in Canada Central", () => {
+  assert.match(params, /param location = 'canadacentral'/);
+  assert.ok(!/'(?:eastus|westus|centralus|canadaeast|westeurope)\w*'/i.test(allBicep + params), "another region is named");
+});
+
+test("AC15: log retention is 30 days", () => {
+  assert.match(allBicep, /retentionInDays:\s*30\b/);
+});
+
+test("AC16: a cost estimate document exists", () => {
+  const cost = read(join(infraDir, "COST.md"));
+  assert.match(cost, /Canada Central/);
+});

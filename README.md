@@ -6,23 +6,32 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/TQKNG/ContentHub?style=flat-square" /></a>
 </p>
 
-<h3 align="center">A starting point for a future TypeScript content application project.</h3>
+<h3 align="center">Infrastructure for a personal Directus CMS on Azure.</h3>
 
 ## Overview
 
-ContentHub is a new repository for a planned TypeScript application.
-Its features, runtime, and deployment target have not been defined yet.
+ContentHub defines the infrastructure for a personal Directus content service.
+It uses Bicep to describe one non-production environment on Azure Container Apps in Canada Central.
+The environment has a Directus container, an Azure SQL database behind a private endpoint, and private blob storage.
+Monitoring runs through Log Analytics with 30-day retention.
+
+Nothing is deployed yet.
+The cost estimate in [infra/COST.md](infra/COST.md) is not reviewed, and the deployment workflow does not exist.
+The accepted specification is [specs/001-azure-infrastructure-baseline/spec.md](specs/001-azure-infrastructure-baseline/spec.md).
 
 ## Quick Start
 
-Clone the repository and review its project guidance.
-There is no application code or install command yet.
+You need Git, Node.js, and the Azure CLI with Bicep.
+Install Bicep with `az bicep install`.
+Checking the repository does not require an Azure login and changes no cloud resources.
 
 ```sh
 git clone https://github.com/TQKNG/ContentHub.git
 cd ContentHub
 bash .github/scripts/check-baseline.sh
 ```
+
+The check scans for unresolved placeholders, runs the tests, and lints `infra/main.bicep`.
 
 ## Project Structure
 
@@ -33,8 +42,38 @@ bash .github/scripts/check-baseline.sh
 ├── CONTRIBUTING.md
 ├── AGENTS.md
 ├── CLAUDE.md
+├── .gitignore
+├── .claude/
+│   ├── settings.json
+│   ├── agents/
+│   │   └── verifier.md
+│   ├── skills/
+│   │   └── spec/
+│   │       └── SKILL.md
+│   └── hooks/
+│       ├── block-azure-az.mjs
+│       ├── block-azure-az.test.mjs
+│       ├── check-baseline.mjs
+│       ├── check-baseline.test.mjs
+│       ├── lint-bicep.mjs
+│       ├── lint-bicep.test.mjs
+│       ├── protect-paths.mjs
+│       └── protect-paths.test.mjs
+├── specs/
+│   └── 001-azure-infrastructure-baseline/
+│       ├── spec.md
+│       └── plan.md
 ├── infra/
-│   └── main.bicep
+│   ├── main.bicep
+│   ├── main.bicepparam
+│   ├── COST.md
+│   ├── infra.test.mjs
+│   └── modules/
+│       ├── app.bicep
+│       ├── database.bicep
+│       ├── monitoring.bicep
+│       ├── network.bicep
+│       └── storage.bicep
 └── .github/
     ├── .release-please-manifest.json
     ├── RELEASING.md
