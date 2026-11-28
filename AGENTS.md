@@ -2,11 +2,11 @@
 
 ## Purpose
 
-- Project summary: A planned TypeScript application for content management.
-- Primary users: Not configured - product audience is undecided.
-- Main outcome: Not configured - product requirements are undecided.
-- Repository type: application/service.
-- Supported runtime or platform: TypeScript planned; runtime not selected.
+- Project summary: Infrastructure as code for a personal Directus content service on Azure Container Apps.
+- Primary users: The repository owner; this is a single-maintainer personal project.
+- Main outcome: A reviewable, repeatable non-production environment, specified in `specs/001-azure-infrastructure-baseline/spec.md`.
+- Repository type: infrastructure.
+- Supported runtime or platform: Azure in Canada Central, defined in Bicep; Directus runs from its container image. Node.js only runs local tests and agent hooks.
 - Current default branch: `main`.
 
 ## Instruction precedence
@@ -22,22 +22,24 @@
 
 ## Commands
 
-- Install: `Not configured`.
-- Test: `Not configured` (must pass before any task is done; if unavailable, document the alternative verification).
-- Lint: `az bicep lint --file infra/main.bicep`.
-- Build: `Not configured`.
-- Single test: `Not configured`.
-- Type check: `Not configured`.
-- Format check: `Not configured`.
-- Format files: `Not configured`.
-- Run locally: `Not configured`.
-- Start required services: `Not configured`.
-- Stop required services: `Not configured`.
-- Database migration: `Not configured`.
-- Database reset: `Not configured`.
-- Package or artifact check: `Not configured`.
+- Install: `Not configured` (no dependencies; tests use the Node.js built-in runner).
+- Test: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs` (must pass before any task is done; if unavailable, document the alternative verification).
+- Lint: `az bicep lint --file infra/main.bicep` (requires the Azure CLI with Bicep).
+- Build: `Not configured` (no build artifact; lint compiles the templates).
+- Single test: `node --test infra/infra.test.mjs`.
+- Type check: `Not configured` (no typed source code).
+- Format check: `Not configured` (no formatter selected).
+- Format files: `Not configured` (no formatter selected).
+- Run locally: `Not configured` (no local Directus setup).
+- Start required services: `Not configured` (no local services).
+- Stop required services: `Not configured` (no local services).
+- Database migration: `Not configured` (Directus owns its schema; this repository has no migrations).
+- Database reset: `Not configured` (no local database).
+- Package or artifact check: `Not configured` (nothing is packaged).
 - Documentation check: `bash .github/scripts/check-baseline.sh`.
-- Full local verification: `bash .github/scripts/check-baseline.sh`.
+- Full local verification: `bash .github/scripts/check-baseline.sh` (runs the placeholder scan, the tests, and the Bicep lint).
+- Do not run Azure CLI commands that change resources; only the approved deployment workflow deploys.
+- Do not read or write `.env` files other than an example file.
 - Use `Not configured` when the repository has no command for a listed task.
 - Do not replace a missing command with a guessed command.
 - Do not report a command as passing unless it completed successfully.
@@ -71,13 +73,16 @@
 - Make one concern per commit.
 - Do not combine unrelated cleanup with a requested fix.
 - Do not revert or overwrite user changes.
+- Write specifications with the `/spec` skill in `.claude/skills/spec/SKILL.md`.
+- Do not change an accepted specification without the owner's approval; commit an approved revision on its own.
+- After implementation, run the `verifier` agent in `.claude/agents/verifier.md` in a fresh session before opening a pull request.
+- Use one branch per specification and do not run two sessions on the same files.
 
 ## Specifications and plans
 
-- Spec root: `Not configured - project requirements are undecided`.
-- Spec file pattern: `Not configured - project requirements are undecided`.
-- Plan file pattern: `Not configured - project requirements are undecided`.
-- Use `specs/<NNN-name>/spec.md` when the project has no existing spec convention.
+- Spec root: `specs/`.
+- Spec file pattern: `specs/<NNN-name>/spec.md`, numbered in sequence; never reuse or overwrite a number.
+- Plan file pattern: `specs/<NNN-name>/plan.md`.
 - Keep implementation plans aligned with the approved spec.
 - Break plans into reviewable steps.
 - Include validation commands in implementation plans.
@@ -85,9 +90,9 @@
 
 ## Testing rules
 
-- Test framework: Not configured - project requirements are undecided.
-- Unit test location: Not configured - project requirements are undecided.
-- Integration test location: Not configured - project requirements are undecided.
+- Test framework: Node.js built-in test runner (`node:test`).
+- Unit test location: `infra/infra.test.mjs` for the infrastructure definitions and `.claude/hooks/*.test.mjs` for the agent guards.
+- Integration test location: Not configured - nothing is deployed yet.
 - Use the narrowest useful test while developing.
 - Run the broader relevant suite before reporting completion.
 - Prefer tests that assert externally observable behavior.
@@ -97,29 +102,29 @@
 - Update snapshots only after reviewing the intended output change.
 - Do not weaken assertions to make a failing test pass.
 - Record the exact test command and result in the pull request.
-- Test exclusions or unavailable services: Not configured - project requirements are undecided.
+- Test exclusions or unavailable services: the infrastructure tests are static checks and do not prove a deployment works; mark live-Azure criteria UNPROVEN until a real deployment.
 
 ## Build and quality checks
 
-- Linter: Not configured - project requirements are undecided.
-- Formatter: Not configured - project requirements are undecided.
-- Type checker: Not configured - project requirements are undecided.
-- Build system: Not configured - project requirements are undecided.
+- Linter: Bicep linter through `az bicep lint --file infra/main.bicep`.
+- Formatter: Not configured - no formatter selected.
+- Type checker: Not configured - no typed source code.
+- Build system: Not configured - no build artifact; Bicep compiles during lint.
 - Required CI workflow: `.github/workflows/ci.yml`.
 - Required CI status check: `repository-baseline`.
 - Run formatting checks without rewriting unrelated files.
 - Fix new warnings introduced by the change.
 - Do not commit generated output unless repository policy requires it.
-- Generated file policy: Not configured - project requirements are undecided.
-- CI-specific limitations: Not configured - project requirements are undecided.
+- Generated file policy: do not commit compiled templates; compile with `az bicep build --stdout` so no file is written.
+- CI-specific limitations: the CI check does not deploy, so it cannot prove live-Azure behavior.
 
 ## Repository layout
 
-- Application entrypoint: `Not configured - project requirements are undecided`.
-- Main source directory: `Not configured - project requirements are undecided`.
-- Test directory: `Not configured - project requirements are undecided`.
-- Configuration directory: `Not configured - project requirements are undecided`.
-- Documentation directory: `Not configured - project requirements are undecided`.
+- Application entrypoint: `infra/main.bicep`.
+- Main source directory: `infra/`, with one module per concern in `infra/modules/`.
+- Test directory: `infra/` and `.claude/hooks/`, next to the code they check.
+- Configuration directory: `.claude/` for agent skills, agents, hooks and settings; `infra/main.bicepparam` for non-secret deployment parameters.
+- Documentation directory: `specs/` for specifications and plans; `infra/COST.md` for cost review.
 - Keep code in the directory that owns its behavior.
 - Avoid introducing a second location for an existing responsibility.
 - Keep private implementation details out of public interfaces.
@@ -133,37 +138,39 @@
 - Record only verified project conventions in this section.
 - Replace each convention placeholder with a rule confirmed by repository evidence.
 - Mark convention slots without a verified rule as `Not configured`.
-- Error handling: Not configured - project requirements are undecided.
-- Naming: Not configured - project requirements are undecided.
-- Folder layout: Not configured - project requirements are undecided.
-- Logging: Not configured - project requirements are undecided.
-- Configuration: Not configured - project requirements are undecided.
-- API or interface design: Not configured - project requirements are undecided.
+- Error handling: Not configured - no application code.
+- Naming: resources use the `contenthub` prefix; globally unique names append `uniqueString(resourceGroup().id)`.
+- Folder layout: `infra/main.bicep` composes one module per concern in `infra/modules/`.
+- Logging: send logs to one Log Analytics workspace with 30-day retention.
+- Configuration: non-secret values live in `infra/main.bicepparam`; secrets are `@secure()` parameters supplied at deployment time.
+- API or interface design: Not configured - this repository defines no API.
+- Tag every resource with `owner`, `environment` and `purpose`, and deploy only to `canadacentral`.
+- Pin the Directus image through the `directusVersion` parameter; never use `latest`.
 
 ## Architecture boundaries
 
-- Architecture overview: Not configured - project requirements are undecided.
-- Main components: Not configured - project requirements are undecided.
-- Component ownership: Not configured - project requirements are undecided.
-- Dependency direction: Not configured - project requirements are undecided.
-- Public boundaries: Not configured - project requirements are undecided.
-- External systems: Not configured - project requirements are undecided.
+- Architecture overview: `infra/main.bicep` composes five modules into one non-production environment in a single resource group.
+- Main components: monitoring, network, database, storage, and the Container Apps environment with the Directus app.
+- Component ownership: Khanh Nguyen owns every component.
+- Dependency direction: `main.bicep` calls the modules and passes one module's outputs to another as parameters; modules do not call `main.bicep`.
+- Public boundaries: the Container App's HTTPS ingress on port 8055 is the public entry point; SQL public network access is disabled and the database is reached through a private endpoint.
+- External systems: Azure, the Directus image on Docker Hub, GitHub, and a planned Vercel frontend that is not in this repository.
 - Keep dependencies moving in the documented direction.
 - Avoid circular imports or service dependencies.
 - Keep domain rules out of transport and presentation layers.
 - Update architecture documentation when a component boundary changes.
 - Identify affected callers before changing a shared interface.
 - Confirm compatibility before changing a public package or API.
-- Known architectural constraints: Not configured - project requirements are undecided.
+- Known architectural constraints: Azure SQL Basic has a 2 GB cap and 5 DTUs, and Directus may exceed them; the app runs at most one replica.
 
 ## API and user-facing behavior
 
-- API contract location: Not configured - project requirements are undecided.
-- Route or command conventions: Not configured - project requirements are undecided.
-- Authentication model: Not configured - project requirements are undecided.
-- Authorization model: Not configured - project requirements are undecided.
-- Error response format: Not configured - project requirements are undecided.
-- Versioning policy: Not configured - project requirements are undecided.
+- API contract location: Not configured - Directus provides the API; this repository defines none.
+- Route or command conventions: Not configured - no routes or commands are defined here.
+- Authentication model: Not configured - Directus manages users; no setup exists here yet.
+- Authorization model: Not configured - Directus roles and permissions are not defined here yet.
+- Error response format: Not configured - this repository defines no API.
+- Versioning policy: Not configured - releases use Conventional Commits through release-please.
 - Validate untrusted input at the established boundary.
 - Keep response and error shapes compatible unless a breaking change is approved.
 - Do not expose internal errors, stack traces, or secrets to callers.
@@ -173,12 +180,12 @@
 
 ## Data and persistence
 
-- Primary data stores: Not configured - project requirements are undecided.
-- Schema location: Not configured - project requirements are undecided.
-- Migration location: Not configured - project requirements are undecided.
-- Data access boundary: Not configured - project requirements are undecided.
-- Transaction convention: Not configured - project requirements are undecided.
-- Retention policy: Not configured - project requirements are undecided.
+- Primary data stores: Azure SQL Database (Basic) and the private `assets` blob container.
+- Schema location: Not configured - Directus owns its schema and system tables.
+- Migration location: Not configured - this repository has no migrations.
+- Data access boundary: Directus is the only intended database client, reached through the private endpoint.
+- Transaction convention: Not configured - no application code.
+- Retention policy: Not configured - backup retention is not set; Log Analytics keeps logs for 30 days.
 - Treat persisted data as durable and potentially sensitive.
 - Validate data before writing it to persistent storage.
 - Preserve existing records during schema changes.
@@ -191,9 +198,10 @@
 
 ## Security and privacy
 
-- Secret storage method: Not configured - project requirements are undecided.
-- Identity provider: Not configured - project requirements are undecided.
-- Security policy location: Not configured - project requirements are undecided.
+- Secret storage method: Container App secrets set at deployment from `@secure()` parameters; a dedicated secret store is a later change.
+- Identity provider: Not configured - GitHub OIDC with Microsoft Entra is planned for deployment and does not exist yet.
+- Security policy location: Not configured - no `SECURITY.md`.
+- Hooks in `.claude/hooks/` block `.env` files, Azure-changing CLI commands, and edits to lockfiles and generated paths in Claude sessions; CI and the `Protect main` ruleset apply to every agent.
 - Treat user input, files, and external responses as untrusted.
 - Keep credentials out of source code, logs, tests, and documentation.
 - Use environment or managed secret stores according to project policy.
@@ -202,16 +210,16 @@
 - Do not expose personal, confidential, or customer data in diagnostics.
 - Sanitize data before rendering it in HTML, logs, or command output.
 - Report a discovered security issue through the repository's private process.
-- Security-sensitive changes require: Not configured - project requirements are undecided.
-- Privacy requirements: Not configured - project requirements are undecided.
+- Security-sensitive changes require: Not configured - only the required pull request and `repository-baseline` check apply.
+- Privacy requirements: Not configured - none recorded.
 
 ## Dependencies and configuration
 
-- Package manager: Not configured - project requirements are undecided.
-- Dependency manifest: Not configured - project requirements are undecided.
-- Lockfile: Not configured - project requirements are undecided.
-- Runtime version source: Not configured - project requirements are undecided.
-- Environment configuration source: Not configured - project requirements are undecided.
+- Package manager: Not configured - there are no packages.
+- Dependency manifest: Not configured - there are no packages.
+- Lockfile: Not configured - there are no packages.
+- Runtime version source: the Directus version is `directusVersion` in `infra/main.bicepparam`; the Node.js version is not pinned.
+- Environment configuration source: `infra/main.bicepparam` for non-secret values; secrets are supplied at deployment time.
 - Prefer existing dependencies over adding overlapping libraries.
 - Pin or constrain versions according to repository policy.
 - Keep lockfiles synchronized with manifest changes.
@@ -221,9 +229,9 @@
 
 ## Documentation
 
-- Canonical user documentation: Not configured - project requirements are undecided.
-- Canonical API documentation: Not configured - project requirements are undecided.
-- Operational documentation: Not configured - project requirements are undecided.
+- Canonical user documentation: `README.md`.
+- Canonical API documentation: Not configured - Directus provides the API.
+- Operational documentation: `.github/RELEASING.md` for releases; `infra/COST.md` for the cost review, which is not yet reviewed.
 - Update documentation when setup, behavior, or operations change.
 - Keep examples executable or label them clearly as illustrative.
 - Use real project paths and commands in documentation.
@@ -232,10 +240,11 @@
 
 ## Git and pull requests
 
-- Branch naming policy: Not configured - project requirements are undecided.
+- Branch naming policy: Not configured - recent branches use `feat/` and `docs/` prefixes, but this is not enforced.
 - Commit convention: Conventional Commits for release automation.
 - Merge strategy: Squash.
 - Pull request review policy: Pull request required; no approval count.
+- The `Protect main` ruleset enforces squash-only merges, a pull request, a passing and up-to-date `repository-baseline` check, and no force-push or deletion.
 - Keep each change focused and reviewable.
 - Use `.github/pull_request_template.md` for every pull request.
 - Link the issue or specification when one exists.
@@ -254,21 +263,21 @@
 - Keep each entry short, factual, and actionable.
 - Do not list one-time mistakes or general advice.
 - Do not duplicate a rule already stated above.
-- Known repeated mistake 1: Not configured - project requirements are undecided.
-- Correct behavior 1: Not configured - project requirements are undecided.
-- Known repeated mistake 2: Not configured - project requirements are undecided.
-- Correct behavior 2: Not configured - project requirements are undecided.
-- Known repeated mistake 3: Not configured - project requirements are undecided.
-- Correct behavior 3: Not configured - project requirements are undecided.
+- Known repeated mistake 1: Not configured - no mistake has repeated yet.
+- Correct behavior 1: Not configured - no mistake has repeated yet.
+- Known repeated mistake 2: Not configured - no mistake has repeated yet.
+- Correct behavior 2: Not configured - no mistake has repeated yet.
+- Known repeated mistake 3: Not configured - no mistake has repeated yet.
+- Correct behavior 3: Not configured - no mistake has repeated yet.
 
 ## Maintenance
 
 - Owner of these instructions: Khanh Nguyen.
-- Review trigger: Not configured - project requirements are undecided.
+- Review trigger: Not configured - no review cadence agreed.
 - Update this file when commands, architecture, or verified conventions change.
 - Keep placeholders out of the project-level copy after scaffolding is complete.
 - Keep every section; mark values that do not apply as `Not configured`.
 - Add a short reason to each `Not configured` value when it helps.
 - Keep the file aligned with `CLAUDE.md` and `.github/copilot-instructions.md` entrypoints.
 - Keep shared agent rules in this file rather than duplicating them in tool-specific files.
-- Last reviewed: 2026-11-26.
+- Last reviewed: 2026-11-28.
