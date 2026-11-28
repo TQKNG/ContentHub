@@ -1,61 +1,65 @@
 # Azure infrastructure baseline
 
-Source: the Notion guide "Deployment Path — Azure Container Apps (Planned)", sections 1, 2, 5 and 6, which is a plan and not a record of tested resources.
+Source: the Notion guide "Deployment Path — Azure Container Apps (Planned)", sections 1, 2, 5 and 6. The guide is a plan, not a record of tested resources.
 
 ## Problem
 
-ContentHub is planned as a personal content service that runs as a container on a low-cost cloud platform, with a small relational database, private file storage, a secret store, and monitoring.
-Today the repository contains only an empty infrastructure definition, so none of this environment can be reviewed, repeated, or discarded safely.
-The owner needs the first non-production environment described as reviewable, repeatable infrastructure that can be validated locally before any cloud resource exists, so that cost, exposure, and secret handling are decided in review instead of discovered after deployment.
+ContentHub is planned as a personal content service that runs as a container on a low-cost cloud platform, with a small relational database, private file storage, and monitoring.
+The repository has no reviewable definition of that environment, so its cost, exposure, and secret handling cannot be checked, repeated, or discarded safely.
+The owner needs the first non-production environment described as repeatable infrastructure that can be validated on their own computer before any cloud resource exists.
 
 ## Behavior
 
-- The infrastructure for one non-production environment is defined in the repository and can be validated on the owner's computer with no cloud account and no cloud changes.
-- The definition describes these resources, sized as in the guide: monitoring with short log retention, a container environment on consumption billing, the content service container, a relational database at the guide's smallest tier and size cap, private object storage, and a secret store.
-- The content service is reachable only over encrypted connections, listens on the port the service uses, may scale to zero, and never runs more than one instance.
-- The database accepts only encrypted connections and is reached over its public endpoint, protected by a firewall that allows only the content service's known outbound addresses; the broad "allow all platform services" rule is off.
-- Object storage is private, requires secure transfer, and holds the asset container; the content service uses an access key that is stored in the secret store and referenced, never written into the definition.
-- Every secret value is supplied at deployment time and never appears in source files, parameter files, outputs, or logs.
-- Every resource carries an owner, environment, and purpose tag, and every resource is placed in the guide's chosen region where the platform supports it.
+- One non-production environment is defined in the repository and can be validated locally with no cloud account and no cloud changes.
+- The definition covers: monitoring, a container environment on consumption billing, the content service container, a relational database at the smallest tier with a 2 GB size cap, private object storage, and the private network that connects the content service to the database.
+- The content service is reachable only over encrypted connections, listens on the port the service uses, can scale to zero, and never runs more than one instance.
+- The content service has 1 vCPU and 2 GiB of memory.
+- The content service image is pinned to an explicit version, which is the latest stable release at the time the implementation plan is written; a floating version is not accepted.
+- The database accepts only encrypted connections with a verified server certificate.
+- The database is reachable only through a private endpoint inside the private network, with name resolution handled privately; its public endpoint is not reachable from the internet.
+- Only resources in the same resource group as the database can reach it; no resource outside that group is granted access.
+- Object storage is private, requires secure transfer, has public access disabled, and holds one asset container.
+- Secrets, including the database password, the storage account key, and the content service license key, are set directly on the content service at deployment time.
+- The license key is obtained by the owner from the content service vendor and is supplied only at deployment time, never from a source file or a plain, non-secret setting.
+- The license is active when the content service starts, with no interactive activation step after deployment.
+- Secret values never appear in source files, parameter files, outputs, or logs.
 - Parameter files contain only non-secret settings.
-- The definition produces no resources the guide excludes: virtual machines, a cache service, and a container registry.
-- A change preview against the real platform is produced only by an approved automated workflow; the owner and agents working locally do not change cloud resources.
-- The guide's cost and limit warnings are visible to the reviewer: the database's small connection and size caps, and the unverified monthly cost.
+- Monitoring logs are retained for 30 days.
+- Every resource carries owner, environment, and purpose tags.
+- Every resource is placed in Canada Central.
+- Names of the database server and storage account are stable and globally unique.
+- Before the first provisioning, a cost estimate that includes the private network and private endpoint is recorded in the repository and reviewed.
 
 ## Acceptance criteria
 
-1. **AC1:** The infrastructure definition validates and passes style checks on the owner's computer with no cloud login, and the repository's completion check records that result.
-2. **AC2:** The definition contains exactly the resources listed in the behavior section for one non-production environment and none of the excluded resources.
-3. **AC3:** The content service resource shows encrypted-only ingress on the service port, 1 vCPU and 2 GiB of memory, a minimum of 0 and a maximum of 1 instance, and a pinned, non-"latest" version reference supplied as a parameter.
-4. **AC4:** The database resource has the guide's smallest tier and 2 GB cap, enforces encrypted connections, and has a firewall defined without the broad "allow all platform services" rule.
-5. **AC5:** The storage resource has secure transfer required, public blob access disabled, locally redundant replication, and a private asset container.
-6. **AC6:** A search of the repository, including parameter files, outputs, and history of this change, finds no database password, storage key, license key, or other secret value; secrets enter only as deployment-time inputs and secret-store references.
-7. **AC7:** Every deployed resource has owner, environment, and purpose tags, and every resource that supports a region is set to the guide's chosen region.
-8. **AC8:** Log retention is set to a short, explicit period, and the definition contains no verbose logging beyond the platform default.
-9. **AC9:** The secret store holds references for the database password and storage key, and the content service reads them only through those references; the access it is granted covers only reading those secrets.
-10. **AC10:** The definition exposes only non-secret outputs, and a review of the outputs finds nothing that reveals a secret or a connection string with credentials.
-11. **AC11:** A recorded review states, for each of the guide's cost and limit warnings (database size and connection caps, scale-from-zero latency, log ingestion cost), whether the definition addresses it or leaves it as an open question.
-12. **AC12:** The independent verifier reports pass, fail, or unproven for each criterion; criteria that require a real cloud deployment are reported as unproven and are not inferred.
+- AC1: The infrastructure definition validates on a computer with no cloud account and makes no cloud changes.
+- AC2: The definition contains each of: monitoring, container environment, content service, database, object storage, and the private network with a private database endpoint and private name resolution.
+- AC3: The content service is configured with 1 vCPU, 2 GiB memory, a minimum of 0 and a maximum of 1 instance.
+- AC4: The content service accepts only encrypted external requests on the service port.
+- AC5: The content service image reference names an explicit version, matching the latest stable release at planning time, and is not a floating tag.
+- AC6: The database is at the smallest tier with a 2 GB maximum size and requires encrypted connections.
+- AC7: Public network access to the database is disabled, the content service reaches it only through the private endpoint, and access is granted only to resources in the same resource group as the database.
+- AC8: Object storage has public access disabled, requires secure transfer, and contains one private asset container.
+- AC9: The database password, storage account key, and license key are supplied at deployment time and set as secrets on the content service; none of the values appears in the definition.
+- AC10: After a fresh deployment, the content service reports an active license without any manual activation step.
+- AC11: A search of source files, parameter files, and validation output finds no secret values.
+- AC12: Parameter files contain no secret settings.
+- AC13: Every resource has owner, environment, and purpose tags.
+- AC14: Every resource specifies Canada Central.
+- AC15: Monitoring retention is set to 30 days.
+- AC16: A reviewed cost estimate including the private network and private endpoint is recorded in the repository before the first provisioning.
 
 ## Out of scope
 
-- Creating or changing any real cloud resource, and signing in to the cloud platform from a local session.
-- The automated deployment workflow and identity federation, which are a later slice.
-- Content service runtime settings, license activation, health probe, and the choice and pinning of its version beyond accepting a version parameter.
-- The frontend, custom domain, DNS, and cross-origin settings.
-- Network isolation, private connectivity, and the private DNS they require.
-- Budget alerts, backup and recovery rehearsal, and long-term backup retention.
-- Moving data from the existing PostgreSQL database.
-- A production environment or any second environment.
+- Automated deployment, delivery pipelines, and identity federation for them.
+- Detection and upgrade of new service releases.
+- Frontend hosting, custom domain, DNS for the public service name, and cross-origin settings.
+- Migration of existing PostgreSQL data.
+- Backup, restore, and recovery rehearsal.
+- A dedicated secret store; the owner intends to move secrets there in a later change.
+- Managed-identity access to object storage.
+- Production environments and multiple environments.
 
 ## Open questions
 
-- What are the resource names, especially the globally unique database server and storage account names, and who owns the tags?
-- How will the database firewall learn the content service's outbound addresses, given that they can change, and what is the fallback if they cannot be made stable?
-- Is the smallest database tier's limit of three concurrent connections enough for the content service in this environment?
-- How is the first secret value supplied at deployment without appearing in logs, history, or outputs?
-- What access model lets the content service read secrets, and how is that granted before the first deployment can start?
-- Is the storage access-key approach acceptable for this environment, or should it be revisited after the service's storage driver is tested with a managed identity?
-- What monthly cost estimate for the chosen region and usage will the owner accept before the first deployment?
-- Which supported content service version will the parameter default to, and who verifies its requirements?
-- Does the monitoring workspace's log retention satisfy the owner's cost limit while keeping enough history to diagnose a failed start?
+None.
