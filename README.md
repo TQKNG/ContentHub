@@ -33,6 +33,8 @@ bash .github/scripts/check-baseline.sh
 ├── CONTRIBUTING.md
 ├── AGENTS.md
 ├── CLAUDE.md
+├── infra/
+│   └── main.bicep
 └── .github/
     ├── .release-please-manifest.json
     ├── RELEASING.md

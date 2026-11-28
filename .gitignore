@@ -1,0 +1,10 @@
+# Secrets and local environment files; commit only a documented example file
+.env
+.env.*
+!.env.example
+
+# Machine-local agent settings
+.claude/settings.local.json
+
+# macOS
+.DS_Store
