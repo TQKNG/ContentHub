@@ -19,7 +19,7 @@ No cloud resource exists, and nothing in this plan authorizes creating one.
 - `infra/modules/storage.bicep`: Standard LRS account with public blob access disabled and one private `assets` container.
 - `infra/modules/app.bicep`: Container Apps environment and the Directus container app.
 - `infra/infra.test.mjs`: static checks for the acceptance criteria.
-- `infra/COST.md`: cost estimate template, not yet reviewed.
+- `infra/COST.md`: cost estimate drafted from public list prices, not yet reviewed by the owner.
 - `.github/scripts/check-baseline.sh`: runs the infrastructure tests and the Bicep lint.
 - `AGENTS.md` and `README.md`: record the commands, layout, and conventions.
 
@@ -37,12 +37,13 @@ Steps 1-7 are done.
 
 Steps 8-14 are open.
 
-8. **Owner:** fill in `infra/COST.md` from the Azure pricing calculator for Canada Central, including the virtual network, private endpoint, and private DNS zone.
-   Record the reviewer, date, and calculator link.
-9. **Owner:** confirm from the Directus releases page that the pinned `directusVersion` is the latest stable release and supports SQL Server.
-   Confirm the license environment variable name from the Directus grant instructions, because `app.bicep` currently assumes `LICENSE_KEY`.
-10. Check Microsoft's Container Apps networking documentation for the infrastructure subnet size.
-    The subnet is `10.20.0.0/27`.
+8. **Owner:** review the drafted estimate in `infra/COST.md` against the Azure pricing calculator for Canada Central.
+   The draft uses Azure Retail Prices API figures from 2026-11-28 and totals 22.02 to 32.34 USD per month under stated assumptions.
+   Confirm the "Environment Management Hour" meter before relying on it, then record the reviewer, date, and calculator link.
+9. Done on 2026-11-28: `directusVersion` 12.7.0 is the latest stable release (18 Nov 2026), and the image tag `directus/directus:12.7.0` exists on Docker Hub.
+   The Directus docs name `LICENSE_KEY` as the license variable, so `app.bicep` is correct.
+   Directus documents `mssql` as a `DB_CLIENT` value, but the page does not name Azure SQL.
+10. Done on 2026-11-28: Microsoft's Container Apps networking page states a minimum subnet of `/27` for a workload profiles environment, which the `10.20.0.0/27` subnet meets.
 11. Tighten the tag test so resources with a `parent:` are checked too, skipping only types that do not support tags: the blob service, the blob container, and the DNS zone group.
 12. **Owner decision:** amend the specification to name the two Directus signing secrets that the template already requires, and to say how AC7's "same resource group" condition is met.
     The accepted specification must not change without approval.
@@ -54,18 +55,22 @@ Steps 8-14 are open.
 - **Static tests prove text, not validity.**
   Lint passes locally, but only a real deployment proves the templates provision and Directus starts.
   Criteria that need a deployment stay UNPROVEN.
-- **License variable name is assumed.**
-  An incorrect name leaves the license inactive, so AC10 cannot pass until step 9 and a deployment.
+- **The license is bound to `PUBLIC_URL`.**
+  The Directus docs require `PUBLIC_URL` to be a valid absolute URL before a license is applied, and the license binds to that value.
+  The template derives `PUBLIC_URL` from the Container Apps default domain, so adding a custom domain later changes it and requires re-applying the license.
+  Each Open Innovation Grant key has 5 activations, and the grant requires telemetry to stay on.
+  Directus runs without a key on its core tier, so a missing or inactive key does not stop the service from starting.
 - **The SQL administrator login is the application login.**
   The Directus container connects as the server administrator, not a least-privilege user.
   Creating a limited database user is outside this specification and is a follow-up.
 - **Storage account key is read at deployment time.**
   The key is set as a Container App secret, and the storage account has no network restriction beyond disabled public blob access.
   Managed-identity access and storage network rules are outside this specification.
-- **Subnet size is unchecked.**
-  A subnet that is too small would fail at deployment, so step 10 comes before any deployment.
-- **Cost is unreviewed.**
+- **Subnet headroom is unknown.**
+  The `/27` subnet meets Microsoft's stated minimum, but the page gives no guidance on growth.
+- **Cost is drafted but unreviewed.**
   AC16 requires a reviewed estimate before the first provisioning, so no deployment may start until step 8 is done.
+  One Container Apps meter could add about 73 USD per month if it applies.
 - **Basic database limits.**
   The 2 GB cap and 5 DTUs may be too small for Directus, and the guide documents a limit of three concurrent connections.
   Scaling the tier is a later change.
@@ -80,18 +85,18 @@ Steps 8-14 are open.
 | AC2 | Static test "AC2". | Static pass. |
 | AC3 | Static test "AC3". | Static pass. |
 | AC4 | Static test "AC4". | Static pass. |
-| AC5 | Static test "AC5" proves a pinned version and no floating tag. | Pinning passes; "latest stable at planning time" is unproven until step 9. |
+| AC5 | Static test "AC5" proves a pinned version and no floating tag; the Directus releases page and Docker Hub show 12.7.0 as the latest stable release and an existing image tag on 2026-11-28. | Pass. |
 | AC6 | Static test "AC6". | Static pass. |
 | AC7 | Static test "AC7" proves public access is disabled and no firewall rules exist. | Static pass; "only the same resource group" is unproven until a deployment and step 12. |
 | AC8 | Static test "AC8". | Static pass. |
 | AC9 | Static test "AC9/AC11" proves four secure parameters with no defaults and the secret settings in the app. | Static pass; values reaching the running app are unproven until a deployment. |
-| AC10 | A fresh deployment that reports an active license. | Unproven until step 9 and a deployment. |
+| AC10 | A fresh deployment that reports an active license; the variable name `LICENSE_KEY` is confirmed in the Directus docs. | Unproven until a deployment. |
 | AC11 | Static test "AC11", plus a search of `infra/` for secret values, which found none. | Static pass. |
 | AC12 | Static test "AC9/AC11" proves the parameter file holds none of the four secret names. | Static pass. |
 | AC13 | Static test "AC13" checks tagging of top-level resources. | Partial; step 11 closes the gap for resources with a parent. |
 | AC14 | Static test "AC14". | Static pass. |
 | AC15 | Static test "AC15". | Static pass. |
-| AC16 | Static test "AC16" proves only that `COST.md` exists. | Open: the estimate is blank, so this is a gate before the first provisioning, not before merge. |
+| AC16 | Static test "AC16" proves only that `COST.md` exists and names Canada Central. | Open: the estimate is drafted but not reviewed by the owner, so this is a gate before the first provisioning, not before merge. |
 
 ## Validation
 
