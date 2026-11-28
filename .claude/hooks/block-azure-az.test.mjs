@@ -15,8 +15,14 @@ function runHook(command) {
 }
 
 test("allows ordinary Bash and simple read-only Azure commands", () => {
-  for (const command of ["git status --short", "az --version", "az account show", "az group list -o table", "az resource show --ids example", "az bicep lint --file infra/main.bicep --no-restore"]) {
+  for (const command of ["git status --short", "az --version", "az account show", "az group list -o table", "az resource show --ids example", "az bicep lint --file infra/main.bicep --no-restore", "az bicep lint --file infra/main.bicep 2>&1", "az bicep build --file infra/main.bicep --stdout", "az bicep version", "which rg bicep az node", "command -v az"]) {
     assert.equal(runHook(command), null, command);
+  }
+});
+
+test("still blocks bicep commands that write files or chain other commands", () => {
+  for (const command of ["az bicep build --file infra/main.bicep", "az bicep install", "az bicep lint --file infra/main.bicep > out.txt", "az bicep lint --file infra/main.bicep 2>&1; az group create --name example", "which az; az login", "command -v az && az group delete --name example"]) {
+    assert.equal(runHook(command).permissionDecision, "deny", command);
   }
 });
 

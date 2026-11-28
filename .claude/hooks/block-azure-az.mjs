@@ -7,7 +7,10 @@ const SAFE_COMMANDS = [
   /^az\s+group\s+(?:show|list)(?:\s|$)/,
   /^az\s+resource\s+(?:show|list)(?:\s|$)/,
   /^az\s+storage\s+account\s+(?:show|list)(?:\s|$)/,
-  /^az\s+bicep\s+lint(?:\s|$)/
+  /^az\s+bicep\s+lint(?:\s|$)/,
+  /^az\s+bicep\s+version(?:\s|$)/,
+  /^az\s+bicep\s+build(?=\s)(?=.*\s--stdout(?:\s|$))/,
+  /^(?:which|command\s+-v|type)\s+[A-Za-z0-9._-]+(?:\s+[A-Za-z0-9._-]+)*$/
 ];
 const SHELL_OPERATORS = /[;&|()<>`$\r\n]/;
 const SAFE_ENV_FILES = new Set([".env.example", ".env.sample", ".env.template"]);
@@ -46,7 +49,7 @@ function main() {
     return;
   }
 
-  const trimmedCommand = command.trim();
+  const trimmedCommand = command.trim().replace(/\s2>&1(?=\s|$)/g, "");
   const isSafe = !SHELL_OPERATORS.test(trimmedCommand) && SAFE_COMMANDS.some((pattern) => pattern.test(trimmedCommand));
   if (!isSafe) {
     process.stdout.write(JSON.stringify({
