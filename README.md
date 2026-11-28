@@ -33,8 +33,20 @@ bash .github/scripts/check-baseline.sh
 ├── CONTRIBUTING.md
 ├── AGENTS.md
 ├── CLAUDE.md
+├── specs/
+│   └── 001-azure-infrastructure-baseline/
+│       └── spec.md
 ├── infra/
-│   └── main.bicep
+│   ├── main.bicep
+│   ├── main.bicepparam
+│   ├── COST.md
+│   ├── infra.test.mjs
+│   └── modules/
+│       ├── app.bicep
+│       ├── database.bicep
+│       ├── monitoring.bicep
+│       ├── network.bicep
+│       └── storage.bicep
 └── .github/
     ├── .release-please-manifest.json
     ├── RELEASING.md
