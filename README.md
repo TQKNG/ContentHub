@@ -61,7 +61,8 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
 │       └── protect-paths.test.mjs
 ├── specs/
 │   └── 001-azure-infrastructure-baseline/
-│       └── spec.md
+│       ├── spec.md
+│       └── plan.md
 ├── infra/
 │   ├── main.bicep
 │   ├── main.bicepparam
