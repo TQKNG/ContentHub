@@ -17,16 +17,16 @@ The owner needs the first non-production environment described as repeatable inf
 - The content service image is pinned to an explicit version, which is the latest stable release at the time the implementation plan is written; a floating version is not accepted.
 - The database accepts only encrypted connections with a verified server certificate.
 - The database is reachable only through a private endpoint inside the private network, with name resolution handled privately; its public endpoint is not reachable from the internet.
-- Only resources in the same resource group as the database can reach it; no resource outside that group is granted access.
+- The only network path to the database is the private endpoint inside this deployment's private network; the definition grants no firewall rule or other access to any address or resource outside it.
 - Object storage is private, requires secure transfer, has public access disabled, and holds one asset container.
-- Secrets, including the database password, the storage account key, and the content service license key, are set directly on the content service at deployment time.
+- Secrets, including the database password, the storage account key, the content service license key, and the content service's two signing secrets, are set directly on the content service at deployment time.
 - The license key is obtained by the owner from the content service vendor and is supplied only at deployment time, never from a source file or a plain, non-secret setting.
 - The license is active when the content service starts, with no interactive activation step after deployment.
 - Secret values never appear in source files, parameter files, outputs, or logs.
 - Parameter files contain only non-secret settings.
 - Monitoring logs are retained for 30 days.
 - Every resource carries owner, environment, and purpose tags.
-- Every resource is placed in Canada Central.
+- Every regional resource is placed in Canada Central; resources that the platform defines as global, such as the private name-resolution zone and its network link, are exempt.
 - Names of the database server and storage account are stable and globally unique.
 - Before the first provisioning, a cost estimate that includes the private network and private endpoint is recorded in the repository and reviewed.
 
@@ -38,14 +38,14 @@ The owner needs the first non-production environment described as repeatable inf
 - AC4: The content service accepts only encrypted external requests on the service port.
 - AC5: The content service image reference names an explicit version, matching the latest stable release at planning time, and is not a floating tag.
 - AC6: The database is at the smallest tier with a 2 GB maximum size and requires encrypted connections.
-- AC7: Public network access to the database is disabled, the content service reaches it only through the private endpoint, and access is granted only to resources in the same resource group as the database.
+- AC7: Public network access to the database is disabled, the content service reaches it only through the private endpoint, and the definition contains no firewall rule or other access grant to any address or resource outside the private network.
 - AC8: Object storage has public access disabled, requires secure transfer, and contains one private asset container.
-- AC9: The database password, storage account key, and license key are supplied at deployment time and set as secrets on the content service; none of the values appears in the definition.
+- AC9: The database password, storage account key, license key, and the content service's two signing secrets are supplied at deployment time and set as secrets on the content service, which reads each one through a secret reference; none of the values appears in the definition.
 - AC10: After a fresh deployment, the content service reports an active license without any manual activation step.
 - AC11: A search of source files, parameter files, and validation output finds no secret values.
 - AC12: Parameter files contain no secret settings.
 - AC13: Every resource has owner, environment, and purpose tags.
-- AC14: Every resource specifies Canada Central.
+- AC14: Every regional resource specifies Canada Central; only platform-global resources, the private name-resolution zone and its network link, use the global location.
 - AC15: Monitoring retention is set to 30 days.
 - AC16: A reviewed cost estimate including the private network and private endpoint is recorded in the repository before the first provisioning.
 
