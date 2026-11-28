@@ -45,8 +45,8 @@ Steps 8-14 are open.
    Directus documents `mssql` as a `DB_CLIENT` value, but the page does not name Azure SQL.
 10. Done on 2026-11-28: Microsoft's Container Apps networking page states a minimum subnet of `/27` for a workload profiles environment, which the `10.20.0.0/27` subnet meets.
 11. Tighten the tag test so resources with a `parent:` are checked too, skipping only types that do not support tags: the blob service, the blob container, and the DNS zone group.
-12. **Owner decision:** amend the specification to name the two Directus signing secrets that the template already requires, and to say how AC7's "same resource group" condition is met.
-    The accepted specification must not change without approval.
+12. Done on 2026-11-28 (`8465de2`): the owner approved three spec amendments.
+    AC9 names the two Directus signing secrets, AC7 replaces the "same resource group" condition with a rule that no firewall rule or other access grant exists outside the private network, and AC14 limits the Canada Central rule to regional resources because private DNS resources are global.
 13. Run the verifier in a fresh session.
 14. Open the pull request.
 
@@ -71,6 +71,12 @@ Steps 8-14 are open.
 - **Cost is drafted but unreviewed.**
   AC16 requires a reviewed estimate before the first provisioning, so no deployment may start until step 8 is done.
   One Container Apps meter could add about 73 USD per month if it applies.
+- **Some static tests are looser than their criteria.**
+  The verifier found that AC3, AC4, AC6, AC8 and AC15 match text across all modules combined, that AC9 does not prove each secret is read through a secret reference, that AC13 skips resources with a parent, and that AC16 checks only for the words "Canada Central".
+  Step 11 and a wider test rewrite remain open; until then these criteria are static passes of limited strength.
+- **Directus on Azure SQL is unproven.**
+  The Directus docs list `mssql` as a database client but do not name Azure SQL, and the `DB_OPTIONS__*` mapping is untested.
+  Only a deployment confirms it.
 - **Basic database limits.**
   The 2 GB cap and 5 DTUs may be too small for Directus, and the guide documents a limit of three concurrent connections.
   Scaling the tier is a later change.
@@ -87,14 +93,14 @@ Steps 8-14 are open.
 | AC4 | Static test "AC4". | Static pass. |
 | AC5 | Static test "AC5" proves a pinned version and no floating tag; the Directus releases page and Docker Hub show 12.7.0 as the latest stable release and an existing image tag on 2026-11-28. | Pass. |
 | AC6 | Static test "AC6". | Static pass. |
-| AC7 | Static test "AC7" proves public access is disabled and no firewall rules exist. | Static pass; "only the same resource group" is unproven until a deployment and step 12. |
+| AC7 | Static test "AC7" proves public access is disabled and no firewall rules exist. | Static pass for disabled public access and no firewall rule or other access grant; reachability through the private endpoint is unproven until a deployment. |
 | AC8 | Static test "AC8". | Static pass. |
 | AC9 | Static test "AC9/AC11" proves four secure parameters with no defaults and the secret settings in the app. | Static pass; values reaching the running app are unproven until a deployment. |
 | AC10 | A fresh deployment that reports an active license; the variable name `LICENSE_KEY` is confirmed in the Directus docs. | Unproven until a deployment. |
 | AC11 | Static test "AC11", plus a search of `infra/` for secret values, which found none. | Static pass. |
 | AC12 | Static test "AC9/AC11" proves the parameter file holds none of the four secret names. | Static pass. |
 | AC13 | Static test "AC13" checks tagging of top-level resources. | Partial; step 11 closes the gap for resources with a parent. |
-| AC14 | Static test "AC14". | Static pass. |
+| AC14 | Static test "AC14" checks the parameter file and that no other region is named; the private DNS zone and its link use the global location, which the amended spec exempts. | Static pass; the test does not check every resource's location. |
 | AC15 | Static test "AC15". | Static pass. |
 | AC16 | Static test "AC16" proves only that `COST.md` exists and names Canada Central. | Open: the estimate is drafted but not reviewed by the owner, so this is a gate before the first provisioning, not before merge. |
 
