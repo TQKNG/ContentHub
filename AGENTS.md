@@ -24,7 +24,7 @@
 
 - Install: `Not configured`.
 - Test: `Not configured` (must pass before any task is done; if unavailable, document the alternative verification).
-- Lint: `Not configured`.
+- Lint: `az bicep lint --file infra/main.bicep`.
 - Build: `Not configured`.
 - Single test: `Not configured`.
 - Type check: `Not configured`.

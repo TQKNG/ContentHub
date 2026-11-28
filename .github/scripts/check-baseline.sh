@@ -12,4 +12,5 @@ elif [ "$status" -ne 1 ]; then
   echo "Placeholder scan failed to run (grep exit $status)."
   exit "$status"
 fi
-node --test .claude/hooks/*.test.mjs
+node --test .claude/hooks/*.test.mjs infra/*.test.mjs
+az bicep lint --file infra/main.bicep
