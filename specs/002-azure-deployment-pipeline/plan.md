@@ -102,9 +102,8 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 
 ## Risks
 
-- **Spec gap, AC8.** It says the non-secret values come from the environment's variables, but the plan reads them from the committed parameter file, which `AGENTS.md` and spec 001 already require for non-secrets.
-  Proposed amendment: AC8 says non-secret values come from the committed parameter file, and the environment holds only identifiers and secrets.
-  The owner must approve it before implementation.
+- **Spec amendment, AC8 (approved by the owner on 2026-11-29).** Non-secret values come from the committed parameter file, and the environment holds only the secrets and the three cloud identifiers.
+  This matches `AGENTS.md` and spec 001, which require parameter files for non-secrets, and keeps each value in one place.
 - **A silent trust failure.** The subject uses the immutable format with numeric owner and repository IDs.
   A wrong subject gives no error, only a refused sign-in, so `SETUP.md` reads the prefix from the repository's settings and a test checks that the documented format matches the one in the plan.
 - **What-if before the resource group exists** is not documented in the pages read.
