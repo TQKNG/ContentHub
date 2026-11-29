@@ -64,7 +64,8 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
 │   │   ├── spec.md
 │   │   └── plan.md
 │   └── 002-azure-deployment-pipeline/
-│       └── spec.md
+│       ├── spec.md
+│       └── plan.md
 ├── infra/
 │   ├── main.bicep
 │   ├── main.bicepparam
