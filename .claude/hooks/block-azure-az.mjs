@@ -10,6 +10,8 @@ const SAFE_COMMANDS = [
   /^az\s+bicep\s+lint(?:\s|$)/,
   /^az\s+bicep\s+version(?:\s|$)/,
   /^az\s+bicep\s+build(?=\s)(?=.*\s--stdout(?:\s|$))/,
+  // build-params reads the deployment secrets from the environment, so only the four known names with plain placeholder values may prefix it.
+  /^(?:(?:SQL_ADMIN_PASSWORD|DIRECTUS_KEY|DIRECTUS_SECRET|LICENSE_KEY)=[A-Za-z0-9._-]+\s+)*az\s+bicep\s+build-params(?=\s)(?=.*\s--stdout(?:\s|$))/,
   /^(?:which|command\s+-v|type)\s+[A-Za-z0-9._-]+(?:\s+[A-Za-z0-9._-]+)*$/
 ];
 const SHELL_OPERATORS = /[;&|()<>`$\r\n]/;
