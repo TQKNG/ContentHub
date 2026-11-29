@@ -14,7 +14,21 @@ Constraints that shape the design:
   The guard hook `block-azure-az.mjs` also blocks `az` except lint, version, and `build --stdout`.
 - Everything checkable offline (static tests, Bicep lint and build, script tests with fixtures) is done in the repository.
   Everything that needs the real subscription, the real environment, or a second account stays UNPROVEN.
-- The Microsoft documentation lookups were declined during planning, so the cloud-behavior items below are marked for the offline spike or the first real run and are not assumed.
+- The cloud behavior was researched in the Microsoft Learn and GitHub documentation on 2026-11-29 (findings below); items the documentation does not settle stay marked for the offline spike or the first real run.
+
+## Research findings
+
+| Finding | Source | Effect on the plan |
+| --- | --- | --- |
+| A subscription-scope file can create a resource group and deploy a module scoped to the new group; this is the documented pattern. | Bicep modules and subscription deployments pages | Confirms the `deploy.bicep` wrapper. |
+| What-if is supported at subscription scope, and it needs the same permissions as the deployment itself (write access to the resources and all `Microsoft.Resources/deployments` operations). | ARM what-if page | A read-only identity cannot preview, so the show-only run uses the deployment identity, as the spec says. A read-only pull request preview is a harder follow-up and needs a custom role. |
+| What-if behavior for a group that does not exist yet is not documented in the pages read. | Same | Stays unproven until the first real preview. |
+| A `.bicepparam` file may read environment variables with `readEnvironmentVariable`. With a `.bicepparam` file the CLI needs no template file argument (adding one is an error), and the file argument may be given only once. It needs Azure CLI 2.53.0 or later. | Parameter files and Bicep CLI deployment pages | Settles the secrets-passing mechanism: no generated file is needed. Commands omit the template file. |
+| What-if JSON is available through `--no-pretty-print`. | What-if page | Input for `summarize-whatif.mjs`. |
+| The federated credential's subject must match the token's subject exactly, pattern matching is not supported, and a mismatch fails silently. The job must declare the environment and `id-token: write`, or GitHub issues a branch or pull request subject that is refused. | Entra federated credential pages | The subject format below is critical. |
+| For repositories created after 15 July 2026 the subject is `repo:<OWNER>@<OWNER-ID>/<REPO>@<REPO-ID>:...`. This repository was created on 2026-11-27, and its settings report the immutable format with prefix `repo:TQKNG@83807651/ContentHub@1473937520`. The environment form is therefore `repo:TQKNG@83807651/ContentHub@1473937520:environment:nonprod`. | GitHub OIDC reference, repository settings read on 2026-11-29, Microsoft Learn | Replaces the name-based subject in the earlier draft. Owner and repository IDs survive a rename. |
+| Either an Entra app registration or a user-assigned managed identity can hold the federated credential; each app or identity allows 20 credentials with unique issuer and subject pairs. | Azure login with OIDC page | An app registration is kept, because a managed identity needs a resource group that does not exist before the first run. |
+| Microsoft's own pipeline guide stores the three identifiers as secrets and recommends limiting the environment to the main branch. | Deploy to Azure infrastructure with GitHub Actions | Matches the plan. |
 
 ## Files that change
 
@@ -53,6 +67,7 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 - Step order: pinned checkout, guard, sign-in, validate, what-if, summarize, apply (only when `mode` is `apply`), service check.
   The guard fails unless the triggering actor equals the repository owner and runs before sign-in, so a refused run touches no cloud.
 - Sign-in uses the pinned login action with client, tenant, and subscription identifiers from the environment's secrets. No stored credential field is used.
+- Commands are `az deployment sub validate`, `az deployment sub what-if --no-pretty-print`, and `az deployment sub create`, each with `--location canadacentral --parameters infra/deploy.bicepparam` and no template file argument.
 - Secrets arrive as step environment variables read by `deploy.bicepparam`. No shell tracing, no debug flags, and the deployment output is limited to `serviceHostname`.
 - Every third-party `uses:` is pinned to a full commit SHA.
   The SHAs are resolved read-only at implementation time and never invented.
@@ -63,7 +78,8 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 
 1. Review `infra/COST.md` in the pricing calculator and fill its Review fields (the spec 001 AC16 gate).
 2. Create an Entra app registration and service principal named by the convention.
-3. Add a federated credential with subject `repo:TQKNG/ContentHub:environment:nonprod`, the GitHub token issuer, and the standard audience.
+3. Add a federated credential with the GitHub token issuer (`https://token.actions.githubusercontent.com`), the audience `api://AzureADTokenExchange`, and the subject `<prefix>:environment:nonprod`, where `<prefix>` is read from the repository's OIDC settings (`sub_claim_prefix`, currently `repo:TQKNG@83807651/ContentHub@1473937520`) rather than typed from memory.
+   A subject mismatch fails silently, so the steps also tell the owner how to read the subject from a failed sign-in.
 4. Assign Contributor to that principal on the subscription.
 5. Create the `nonprod` environment with a custom branch policy allowing `main` only.
 6. Set the environment secrets: tenant, client, and subscription identifiers, and the four deployment secrets, entered at a prompt so values never reach shell history or an agent. Generate the random values locally.
@@ -72,10 +88,11 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 ## Order of work
 
 0. Done: rename the unpushed branch to `feat/azure-deployment-pipeline`.
-1. Spike, offline only: compile a subscription-scope wrapper with the Bicep linter and `build --stdout`, and check that the environment-variable parameter file builds with dummy values.
-   Choose the secrets-passing mechanism from the result; the fallback is a parameter file generated at run time in the runner's temp directory.
+1. Spike, offline only: compile a subscription-scope wrapper with the Bicep linter and `build --stdout`, and check that `deploy.bicepparam` builds with placeholder environment variables.
+   Environment-variable parameters are documented, so the generated-file fallback is used only if the build fails.
    Record the result in this plan.
-2. Extend the guard hook allow-list and its tests.
+2. Done: extend the guard hook allow-list and its tests.
+   `az bicep build-params --stdout` is allowed, optionally prefixed by the four known deployment variable names with plain placeholder values; writing a file or any other prefix is still denied.
 3. Write `deploy.bicep` and `deploy.bicepparam`; add the lint to `check-baseline.sh`.
 4. Write `summarize-whatif.mjs` and `check-service.mjs`, tests first: fixture what-if JSON with property values and secret lookalikes, and a local HTTP server for 200, 302, 500, and slow-start cases.
 5. Write `deploy.yml` and `deploy.test.mjs`.
@@ -88,8 +105,11 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 - **Spec gap, AC8.** It says the non-secret values come from the environment's variables, but the plan reads them from the committed parameter file, which `AGENTS.md` and spec 001 already require for non-secrets.
   Proposed amendment: AC8 says non-secret values come from the committed parameter file, and the environment holds only identifiers and secrets.
   The owner must approve it before implementation.
-- **What-if before the resource group exists** may list the group but not every nested resource.
-  If so, a first show-only run is weaker than AC4 and the spec needs a note. This is verified in the first real preview, not assumed.
+- **A silent trust failure.** The subject uses the immutable format with numeric owner and repository IDs.
+  A wrong subject gives no error, only a refused sign-in, so `SETUP.md` reads the prefix from the repository's settings and a test checks that the documented format matches the one in the plan.
+- **What-if before the resource group exists** is not documented in the pages read.
+  If a first show-only run lists the group but not every nested resource, it is weaker than AC4 and the spec needs a note. This is verified in the first real preview, not assumed.
+- **A read-only preview is not possible.** What-if needs the same permissions as the deployment, so the pull request preview deferred to a later specification will need a custom role rather than Reader.
 - **Passing four secrets.** Environment-variable references in `deploy.bicepparam` hold only variable names, not values.
   Read literally, spec 001's rule that parameter files contain no secret settings still holds; a test and a note record this, and `main.bicepparam` stays unchanged.
 - **Contributor on a shared subscription** is accepted.
@@ -111,7 +131,7 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 | AC3 | Static: an explicit ref check precedes sign-in | The environment's branch rule |
 | AC4, AC5 | Static: validate, what-if, and summary precede apply; apply is gated on `mode` | A real preview and a failing-validation run |
 | AC6 | None | Contributor works; granting access is denied |
-| AC7 | Static: the trust subject is documented in `SETUP.md` | A token from another branch is rejected |
+| AC7 | Static: `SETUP.md` documents the environment subject in the immutable format, and the workflow declares the `nonprod` environment | A token from another branch is rejected |
 | AC8 | Static: `secrets.` and `vars.` appear only in `deploy.yml` | The branch-limited environment |
 | AC9 | Checklist step | Collaborator settings |
 | AC10 | Static: no secret echo or debug flags; repository search | Real run output |
