@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/TQKNG/ContentHub/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* deploy the Azure infrastructure from GitHub Actions on merge ([#6](https://github.com/TQKNG/ContentHub/issues/6)) ([8c837c2](https://github.com/TQKNG/ContentHub/commit/8c837c2db23b33e14aa623648ac2ca569cedeeec))
+* deploy to Canada East ([#8](https://github.com/TQKNG/ContentHub/issues/8)) ([1a08c09](https://github.com/TQKNG/ContentHub/commit/1a08c092e88a5f69d254df03e0f693b37507bdd1))
+
+
+### Bug Fixes
+
+* name each deployment after its run ([#9](https://github.com/TQKNG/ContentHub/issues/9)) ([28a30f4](https://github.com/TQKNG/ContentHub/commit/28a30f4794f0a5c847651db056b1e4af6df17c95))
+* use TCP probes because Directus answers the health path with 403 ([#10](https://github.com/TQKNG/ContentHub/issues/10)) ([cc9b2bf](https://github.com/TQKNG/ContentHub/commit/cc9b2bff623aef4259c0b0a1e26e78bb09405ab9))
+
 ## [0.2.0](https://github.com/TQKNG/ContentHub/compare/v0.1.0...v0.2.0) (2026-11-28)
 
 
