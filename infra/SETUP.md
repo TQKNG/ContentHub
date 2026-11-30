@@ -1,0 +1,125 @@
+# One-time setup for the deployment workflow
+
+These steps prepare Azure and GitHub so that the `Deploy` workflow can run.
+Only the repository owner runs them, in their own terminal.
+No agent runs these commands or sees a secret value.
+Review each command before you run it.
+
+The workflow signs in with a short-lived federated identity.
+No password, key, or certificate for Azure is stored anywhere.
+
+## Before you start
+
+- Sign in to Azure as someone who can create app registrations and assign roles on the subscription: `az login`.
+- Sign in to GitHub as the repository owner: `gh auth login`.
+- Select the subscription that will hold the environment: `az account set --subscription <subscription-id>`.
+- Check the names. The convention is built from the owner, purpose, and environment values in `infra/deploy.bicepparam`.
+
+```sh
+OWNER=tqkng
+PURPOSE=contenthub-cms
+ENVIRONMENT=nonprod
+REPO=TQKNG/ContentHub
+IDENTITY_NAME="id-${OWNER}-${PURPOSE}-${ENVIRONMENT}-deploy"
+# The workflow creates this resource group itself: rg-${OWNER}-${PURPOSE}-${ENVIRONMENT}
+```
+
+## 1. Review the cost estimate
+
+Open `infra/COST.md`, check each line in the Azure pricing calculator for Canada Central, and confirm the Container Apps meter noted under "Items to confirm".
+Fill in the Review section (reviewer, date, calculator link).
+Do not continue until this is done; the estimate must be reviewed before the first deployment.
+
+## 2. Create the identity
+
+An app registration is used because a managed identity needs a resource group, and the workflow creates the resource group.
+
+```sh
+APP_ID=$(az ad app create --display-name "$IDENTITY_NAME" --query appId --output tsv)
+az ad sp create --id "$APP_ID"
+TENANT_ID=$(az account show --query tenantId --output tsv)
+SUBSCRIPTION_ID=$(az account show --query id --output tsv)
+```
+
+## 3. Trust only the `nonprod` environment of this repository
+
+GitHub gives repositories created after 15 July 2026 an immutable subject that includes the numeric owner and repository identifiers.
+A subject that does not match exactly is refused silently, so read the prefix from the repository instead of typing it.
+
+```sh
+PREFIX=$(gh api "repos/${REPO}/actions/oidc/customization/sub" --jq .sub_claim_prefix)
+echo "$PREFIX"
+```
+
+For this repository the prefix is `repo:TQKNG@83807651/ContentHub@1473937520`.
+The subject for the environment is the prefix followed by `:environment:nonprod`.
+
+```sh
+az ad app federated-credential create --id "$APP_ID" --parameters "{\"name\":\"github-${ENVIRONMENT}\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"${PREFIX}:environment:${ENVIRONMENT}\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
+```
+
+If a later sign-in fails, the error message names the subject GitHub presented; compare it with the credential.
+Runs of other branches, pull requests, or repositories present a different subject and are refused.
+
+## 4. Give the identity its role
+
+The role is Contributor on the subscription, which the specification accepts for now.
+It can create the resource group and the resources, and it cannot grant access to anyone.
+The subscription is shared, so the workflow only ever targets the resource group named by the convention.
+
+```sh
+az role assignment create --assignee "$APP_ID" --role Contributor --scope "/subscriptions/${SUBSCRIPTION_ID}"
+```
+
+## 5. Create the environment, limited to the default branch
+
+```sh
+gh api --method PUT "repos/${REPO}/environments/${ENVIRONMENT}" --input - <<'JSON'
+{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+JSON
+gh api --method POST "repos/${REPO}/environments/${ENVIRONMENT}/deployment-branch-policies" -f name=main -f type=branch
+```
+
+Only runs from `main` can use this environment, so a pull request, fork, or other branch cannot read its secrets.
+No required reviewer is configured, because the owner-only manual start is the gate.
+
+## 6. Set the environment secrets
+
+The three identifiers are not secret, but they are stored as secrets so GitHub masks them.
+The three generated values are piped straight into GitHub and are never printed.
+
+```sh
+gh secret set AZURE_TENANT_ID --env "$ENVIRONMENT" --body "$TENANT_ID"
+gh secret set AZURE_CLIENT_ID --env "$ENVIRONMENT" --body "$APP_ID"
+gh secret set AZURE_SUBSCRIPTION_ID --env "$ENVIRONMENT" --body "$SUBSCRIPTION_ID"
+openssl rand -base64 32 | gh secret set DIRECTUS_KEY --env "$ENVIRONMENT"
+openssl rand -base64 32 | gh secret set DIRECTUS_SECRET --env "$ENVIRONMENT"
+printf '%sAa1' "$(openssl rand -base64 24 | tr -d '/+=')" | gh secret set SQL_ADMIN_PASSWORD --env "$ENVIRONMENT"
+gh secret set LICENSE_KEY --env "$ENVIRONMENT"
+```
+
+The last command prompts for the license key you obtained from Directus; paste it at the prompt.
+The database password gets a fixed suffix so it always contains upper case, lower case, and a digit.
+Confirm the names without showing values: `gh secret list --env "$ENVIRONMENT"`.
+
+## 7. Confirm that only you can change settings
+
+```sh
+gh api "repos/${REPO}/collaborators" --jq '.[] | {login, permissions}'
+```
+
+The list must show only the owner. Anyone else with write access could change the workflow and use the secrets.
+
+## 8. Run it
+
+1. Open Actions, choose `Deploy`, and run it from `main` with mode `preview`. The run summary lists each change's type, resource type, and name.
+2. When the preview matches what you expect, run it again with mode `apply`. The run finishes only when the service answers at its public address.
+
+A first preview on an empty subscription may list the resource group without every nested resource; note what you see.
+Record the outcome of both runs in `specs/002-azure-deployment-pipeline/plan.md`.
+
+## Not covered here
+
+- Tearing the environment down, rolling back, or restoring database contents.
+- Narrowing the Contributor role.
+- A preview on pull requests.
