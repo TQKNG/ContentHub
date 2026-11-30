@@ -1,6 +1,6 @@
 using './main.bicep'
 
-param location = 'canadacentral'
+param location = 'canadaeast'
 param owner = 'tqkng'
 param environmentName = 'nonprod'
 param purpose = 'contenthub-cms'

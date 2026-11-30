@@ -214,7 +214,7 @@ test("naming: the resource group name is built from owner, purpose, and environm
   assert.match(deployBicep, /^ {2}location: location$/m);
   assert.match(deployBicep, /^ {2}tags: tags$/m);
   assert.match(deployBicep, /owner: owner\n\s+environment: environmentName\n\s+purpose: purpose/);
-  assert.match(deployBicep, /@allowed\(\[\n\s+'canadacentral'\n\]\)\nparam location string/);
+  assert.match(deployBicep, /@allowed\(\[\n\s+'canadaeast'\n\]\)\nparam location string/);
 });
 
 test("the wrapper passes every required parameter of main.bicep and keeps the secrets secure", () => {

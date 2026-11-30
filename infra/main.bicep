@@ -1,7 +1,7 @@
 targetScope = 'resourceGroup'
 
 @allowed([
-  'canadacentral'
+  'canadaeast'
 ])
 param location string
 param namePrefix string = 'contenthub'

@@ -113,9 +113,9 @@ test("AC13: every taggable top-level resource is tagged with owner, environment 
   assert.match(sources["main.bicep"], /purpose/);
 });
 
-test("AC14: everything is placed in Canada Central", () => {
-  assert.match(params, /param location = 'canadacentral'/);
-  assert.ok(!/'(?:eastus|westus|centralus|canadaeast|westeurope)\w*'/i.test(allBicep + params), "another region is named");
+test("AC14: everything is placed in Canada East", () => {
+  assert.match(params, /param location = 'canadaeast'/);
+  assert.ok(!/'(?:eastus|westus|centralus|canadacentral|westeurope)\w*'/i.test(allBicep + params), "another region is named");
 });
 
 test("AC15: log retention is 30 days", () => {
@@ -124,5 +124,5 @@ test("AC15: log retention is 30 days", () => {
 
 test("AC16: a cost estimate document exists", () => {
   const cost = read(join(infraDir, "COST.md"));
-  assert.match(cost, /Canada Central/);
+  assert.match(cost, /Canada East/);
 });

@@ -37,7 +37,7 @@ Steps 1-7 are done.
 
 Steps 8-14 are open.
 
-8. **Owner:** review the drafted estimate in `infra/COST.md` against the Azure pricing calculator for Canada Central.
+8. **Owner:** review the drafted estimate in `infra/COST.md` against the Azure pricing calculator for Canada East.
    The draft uses Azure Retail Prices API figures from 2026-11-28 and totals 22.02 to 32.34 USD per month under stated assumptions.
    Confirm the "Environment Management Hour" meter before relying on it, then record the reviewer, date, and calculator link.
 9. Done on 2026-11-28: `directusVersion` 12.7.0 is the latest stable release (18 Nov 2026), and the image tag `directus/directus:12.7.0` exists on Docker Hub.
@@ -49,6 +49,9 @@ Steps 8-14 are open.
     AC9 names the two Directus signing secrets, AC7 replaces the "same resource group" condition with a rule that no firewall rule or other access grant exists outside the private network, and AC14 limits the Canada Central rule to regional resources because private DNS resources are global.
 13. Run the verifier in a fresh session.
 14. Open the pull request.
+15. Done on 2026-11-30: the owner moved the environment from Canada Central to Canada East after Azure refused to create the SQL server in Canada Central for this subscription (`ProvisioningDisabled`, first deployment of spec 002).
+    AC14 and the matching behavior now name Canada East; the allowed value, both parameter files, the deployment commands, and the tests changed with it. The earlier amendment note above, which says Canada Central, is kept as history.
+    The cost estimate was drafted for Canada Central and must be re-checked for Canada East.
 
 ## Risks
 
@@ -102,7 +105,7 @@ Steps 8-14 are open.
 | AC13 | Static test "AC13" checks tagging of top-level resources. | Partial; step 11 closes the gap for resources with a parent. |
 | AC14 | Static test "AC14" checks the parameter file and that no other region is named; the private DNS zone and its link use the global location, which the amended spec exempts. | Static pass; the test does not check every resource's location. |
 | AC15 | Static test "AC15". | Static pass. |
-| AC16 | Static test "AC16" proves only that `COST.md` exists and names Canada Central. | Open: the estimate is drafted but not reviewed by the owner, so this is a gate before the first provisioning, not before merge. |
+| AC16 | Static test "AC16" proves only that `COST.md` exists and names Canada East. | Open: the estimate is drafted but not reviewed by the owner, so this is a gate before the first provisioning, not before merge. |
 
 ## Validation
 

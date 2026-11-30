@@ -26,7 +26,7 @@ The owner needs the first non-production environment described as repeatable inf
 - Parameter files contain only non-secret settings.
 - Monitoring logs are retained for 30 days.
 - Every resource carries owner, environment, and purpose tags.
-- Every regional resource is placed in Canada Central; resources that the platform defines as global, such as the private name-resolution zone and its network link, are exempt.
+- Every regional resource is placed in Canada East; resources that the platform defines as global, such as the private name-resolution zone and its network link, are exempt.
 - Names of the database server and storage account are stable and globally unique.
 - Before the first provisioning, a cost estimate that includes the private network and private endpoint is recorded in the repository and reviewed.
 
@@ -45,7 +45,7 @@ The owner needs the first non-production environment described as repeatable inf
 - AC11: A search of source files, parameter files, and validation output finds no secret values.
 - AC12: Parameter files contain no secret settings.
 - AC13: Every resource has owner, environment, and purpose tags.
-- AC14: Every regional resource specifies Canada Central; only platform-global resources, the private name-resolution zone and its network link, use the global location.
+- AC14: Every regional resource specifies Canada East; only platform-global resources, the private name-resolution zone and its network link, use the global location.
 - AC15: Monitoring retention is set to 30 days.
 - AC16: A reviewed cost estimate including the private network and private endpoint is recorded in the repository before the first provisioning.
 

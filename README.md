@@ -11,7 +11,7 @@
 ## Overview
 
 ContentHub defines the infrastructure for a personal Directus content service.
-It uses Bicep to describe one non-production environment on Azure Container Apps in Canada Central.
+It uses Bicep to describe one non-production environment on Azure Container Apps in Canada East.
 The environment has a Directus container, an Azure SQL database behind a private endpoint, and private blob storage.
 Monitoring runs through Log Analytics with 30-day retention.
 

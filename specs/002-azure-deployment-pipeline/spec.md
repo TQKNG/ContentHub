@@ -27,7 +27,7 @@ The owner needs a deployment that runs through repository automation without a m
 - The identity holds the built-in contributor rights on the subscription, which let it create the non-production resource group and deploy the defined resources but give it no right to grant access to anyone.
   The subscription is shared with other resources and the owner accepts that for now, so narrowing these rights is deferred.
 - To limit that exposure, a run changes only the resource group named by the convention and the resources inside it, and never reads or changes any other resource in the subscription.
-- When the resource group named by the convention does not exist, an applying run creates it in Canada Central with the owner, environment, and purpose tags before deploying; a show-only run creates nothing and shows the group and every resource as new.
+- When the resource group named by the convention does not exist, an applying run creates it in Canada East with the owner, environment, and purpose tags before deploying; a show-only run creates nothing and shows the group and every resource as new.
 - The real values of the four secure parameters and the tenant, subscription, and client identifiers are read from the secret settings of a repository environment for the non-production environment, so they are masked.
   The other non-secret values the deployment needs are read from the committed parameter file, which is reviewed with the code, so no non-secret value is kept in two places.
   Only the owner can read or change those settings, because the owner is the only account with write or administrative access to the repository.
