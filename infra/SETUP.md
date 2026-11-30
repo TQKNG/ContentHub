@@ -89,7 +89,7 @@ gh api "repos/${REPO}/environments/${ENVIRONMENT}/deployment-branch-policies" --
 
 The trust in step 3 accepts any run that uses this environment, so this branch rule is what limits sign-in to the default branch.
 Only runs from `main` can use this environment, so a pull request, fork, or other branch cannot read its secrets.
-No required reviewer is configured, because the owner-only manual start is the gate.
+No required reviewer is configured, because your merge to `main` is the gate.
 
 ## 6. Set the environment secrets
 
@@ -128,7 +128,8 @@ Changes to tests, documents, and specifications start nothing.
   GitHub may also create an empty `nonprod` environment on that first run; step 5 updates it, so repeat step 5 and step 6 afterwards.
 - To see the changes without applying them, open Actions, choose `Deploy`, and run it from `main` with mode `preview`.
   The run summary lists each change's type, resource type, and name.
-  To repeat a failed run, re-run it or start it by hand with mode `apply`.
+  To repeat a failed run, start `Deploy` by hand from `main` with mode `apply`.
+  Do not use "Re-run" on an old run: a re-run deploys that run's older commit, which can undo a newer change.
 - A run finishes successfully only when the service answers at its public address.
 - A first run on an empty subscription may list the resource group without every nested resource; note what you see.
 - Nothing previews a change before it is merged, so read the diff of a deployment-starting change carefully before you merge it.

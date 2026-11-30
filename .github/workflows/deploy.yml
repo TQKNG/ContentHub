@@ -27,8 +27,9 @@ permissions:
   contents: read
   id-token: write
 
+# A preview changes nothing, so it gets its own group: a new run in a busy group replaces the pending one, and a preview must not replace a pending apply.
 concurrency:
-  group: deploy
+  group: ${{ inputs.mode == 'preview' && 'deploy-preview' || 'deploy' }}
   cancel-in-progress: false
 
 jobs:

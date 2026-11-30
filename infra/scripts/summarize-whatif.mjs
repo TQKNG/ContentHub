@@ -60,7 +60,9 @@ function main() {
   try {
     process.stdout.write(summarize(JSON.parse(readFileSync(path, "utf8"))));
   } catch (error) {
-    process.stderr.write(`Could not summarize the what-if result: ${error.message}\n`);
+    // A parse error can quote part of the file, which holds property values, so it is never printed.
+    const reason = error instanceof SyntaxError ? "the file is not valid JSON" : error.message;
+    process.stderr.write(`Could not summarize the what-if result: ${reason}\n`);
     process.exitCode = 1;
   }
 }

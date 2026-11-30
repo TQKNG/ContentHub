@@ -32,6 +32,7 @@ test("AC1: only a push to the default branch that touches deployment inputs, or 
   const events = [...onBlock.matchAll(/^ {2}([a-z_]+):/gm)].map((match) => match[1]);
   assert.deepEqual(events, ["push", "workflow_dispatch"]);
   const pushBlock = onBlock.match(/^ {2}push:\n([\s\S]*?)^ {2}workflow_dispatch:/m)[1];
+  assert.deepEqual([...pushBlock.matchAll(/^ {4}([a-z-]+):/gm)].map((match) => match[1]), ["branches", "paths"], "the push trigger has a key other than branches and paths");
   const [branchPart, pathPart] = pushBlock.split(/^ {4}paths:\n/m);
   assert.deepEqual([...branchPart.matchAll(/^ {6}- (\S+)$/gm)].map((match) => match[1]), ["main"]);
   const paths = [...pathPart.matchAll(/^ {6}- '([^']+)'$/gm)].map((match) => match[1]).sort();
@@ -66,6 +67,7 @@ test("AC2: the owner check fails the run before any sign-in", () => {
   assert.match(steps[guard], /github\.repository_owner/);
   assert.match(steps[guard], /!= "\$REPOSITORY_OWNER"/);
   assert.match(steps[guard], /exit 1/);
+  assert.ok(!/^ {8}if:/m.test(steps[guard]), "the owner check must not be skippable");
 });
 
 test("AC3: a run from another branch fails before any sign-in, and the environment is the protected one", () => {
@@ -74,6 +76,7 @@ test("AC3: a run from another branch fails before any sign-in, and the environme
   assert.ok(guard >= 0 && guard < login, "branch check must come before sign-in");
   assert.match(steps[guard], /refs\/heads\/\$DEFAULT_BRANCH/);
   assert.match(steps[guard], /exit 1/);
+  assert.ok(!/^ {8}if:/m.test(steps[guard]), "the branch check must not be skippable");
   assert.match(workflow, /^ {4}environment: nonprod$/m);
 });
 
@@ -145,8 +148,10 @@ test("AC10: no tracing, debug flag, or echo that could print a secret", () => {
   }
 });
 
-test("AC13: deployments are serialized and never cancelled midway", () => {
-  assert.match(workflow, /^concurrency:\n {2}group: deploy\n {2}cancel-in-progress: false$/m);
+test("AC13: runs that can change the cloud share one group and are never cancelled midway; only a preview has its own", () => {
+  assert.match(workflow, /^concurrency:\n {2}group: \$\{\{ inputs\.mode == 'preview' && 'deploy-preview' \|\| 'deploy' \}\}\n {2}cancel-in-progress: false$/m);
+  assert.equal((workflow.match(/^concurrency:/gm) ?? []).length, 1);
+  assert.ok(!/cancel-in-progress: true/.test(workflow));
 });
 
 test("AC14: sign-in passes only identifiers, with no stored credential", () => {
@@ -172,8 +177,9 @@ test("AC16: every third-party step is pinned to a full commit", () => {
 });
 
 test("AC17: nothing hides a failure or falls back", () => {
+  const withoutGroup = workflow.replace(/^ {2}group: .*$/m, "");
   for (const forbidden of [/continue-on-error/, /\|\|/, /set \+e/, /if: always\(\)/, /if: failure\(\)/]) {
-    assert.ok(!forbidden.test(workflow), `forbidden pattern ${forbidden}`);
+    assert.ok(!forbidden.test(withoutGroup), `forbidden pattern ${forbidden}`);
   }
 });
 
