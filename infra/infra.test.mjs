@@ -49,6 +49,14 @@ test("AC4: ingress is external, encrypted-only, on the service port", () => {
   assert.match(allBicep, /targetPort:\s*8055\b/);
 });
 
+test("probes: startup and liveness use TCP on the service port, not an HTTP path that answers 403", () => {
+  const app = sources["modules/app.bicep"];
+  const probes = app.slice(app.indexOf("probes: ["));
+  assert.match(probes, /type: 'Startup'\n\s+tcpSocket: \{\n\s+port: 8055\n\s+\}/);
+  assert.match(probes, /type: 'Liveness'\n\s+tcpSocket: \{\n\s+port: 8055\n\s+\}/);
+  assert.ok(!/httpGet|\/server\/health/.test(probes), "an HTTP probe is configured");
+});
+
 test("AC5: image is pinned to an explicit version", () => {
   const images = [...allBicep.matchAll(/image:\s*([^\n]+)/g)].map((match) => match[1]);
   assert.ok(images.length > 0, "no image reference found");
