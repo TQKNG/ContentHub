@@ -64,8 +64,9 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
   Concurrency group `deploy` without cancellation.
 - One job bound to the `nonprod` environment, whose deployment-branch rule allows only `main`.
   A run from another branch stops before secrets load, and an explicit check also compares the ref to the default branch.
-- Step order: pinned checkout, guard, sign-in, validate, what-if, summarize, apply (only when `mode` is `apply`), service check.
-  The guard fails unless the triggering actor equals the repository owner and runs before sign-in, so a refused run touches no cloud.
+- Step order: owner check, branch check, pinned checkout, sign-in, validate, what-if, summarize, apply (only when `mode` is `apply`), service check.
+  The owner check fails unless the triggering actor equals the repository owner, and both checks run before checkout and sign-in, so a refused run touches no cloud.
+- The apply step stops with an error when the deployment returns an empty or `None` service address, and the service check accepts only a host name that contains a dot.
 - Sign-in uses the pinned login action with client, tenant, and subscription identifiers from the environment's secrets. No stored credential field is used.
 - Commands are `az deployment sub validate`, `az deployment sub what-if --no-pretty-print`, and `az deployment sub create`, each with `--location canadacentral --parameters infra/deploy.bicepparam` and no template file argument.
 - Secrets arrive as step environment variables read by `deploy.bicepparam`. No shell tracing, no debug flags, and the deployment output is limited to `serviceHostname`.
@@ -81,7 +82,8 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 3. Add a federated credential with the GitHub token issuer (`https://token.actions.githubusercontent.com`), the audience `api://AzureADTokenExchange`, and the subject `<prefix>:environment:nonprod`, where `<prefix>` is read from the repository's OIDC settings (`sub_claim_prefix`, currently `repo:TQKNG@83807651/ContentHub@1473937520`) rather than typed from memory.
    A subject mismatch fails silently, so the steps also tell the owner how to read the subject from a failed sign-in.
 4. Assign Contributor to that principal on the subscription.
-5. Create the `nonprod` environment with a custom branch policy allowing `main` only.
+5. Create the `nonprod` environment with a custom branch policy allowing `main` only, and read the policy back to confirm it lists only `main`.
+   The trust accepts any run that uses the environment, so this rule is what limits sign-in to the default branch.
 6. Set the environment secrets: tenant, client, and subscription identifiers, and the four deployment secrets, entered at a prompt so values never reach shell history or an agent. Generate the random values locally.
 7. Confirm in the repository's collaborator settings that the owner is the only writer.
 
@@ -94,11 +96,11 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
    The build output echoes the variable values, so it is run only with placeholders and never in the workflow.
 2. Done: extend the guard hook allow-list and its tests.
    `az bicep build-params --stdout` is allowed, optionally prefixed by the four known deployment variable names with plain placeholder values; writing a file or any other prefix is still denied.
-3. Write `deploy.bicep` and `deploy.bicepparam`; add the lint to `check-baseline.sh`.
-4. Write `summarize-whatif.mjs` and `check-service.mjs`, tests first: fixture what-if JSON with property values and secret lookalikes, and a local HTTP server for 200, 302, 500, and slow-start cases.
-5. Write `deploy.yml` and `deploy.test.mjs`.
-6. Write `SETUP.md`; update `AGENTS.md` and `README.md`.
-7. Run `bash .github/scripts/check-baseline.sh`, then the `verifier` agent in a fresh session. Commit in logical pieces without agent attribution and open the pull request.
+3. Done: write `deploy.bicep` and `deploy.bicepparam`; add the lint to `check-baseline.sh`.
+4. Done: write `summarize-whatif.mjs` and `check-service.mjs`, tests first: fixture what-if JSON with property values and secret lookalikes, and a local HTTP server for 200, 302, 500, and slow-start cases.
+5. Done: write `deploy.yml` and `deploy.test.mjs`.
+6. Done: write `SETUP.md`; update `AGENTS.md` and `README.md`.
+7. Done: run `bash .github/scripts/check-baseline.sh`, then the `verifier` agent in a fresh session, then fix its findings (see "Verifier findings and resolutions"). The pull request is opened only after the owner confirms.
 8. Owner: run the setup, then one preview run, then one apply run. Record the results here.
 
 ## Risks
@@ -117,7 +119,7 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 - **Root path returns a redirect**, which the check accepts.
   If a healthy service ever returns 4xx at the root, switch to its ping path.
 - **Local Node is older than CI.** This computer runs Node 16.20.2, which has no global `fetch`, so `check-service.mjs` uses the built-in `http` and `https` modules and the tests pass on both Node 16 and the runner's newer version.
-  The Node 16 runner reports results per file, so the mutation checks below were run to confirm the tests can fail.
+  The Node 16 runner reports results per file, so the mutation checks listed under Validation were run to confirm the tests can fail.
 - **Pinned versions.** `actions/checkout` v7.0.1 (`3d3c42e…`, 2026-07-17) and `azure/login` v3.1.0 (`a641126…`, 2026-09-10) were resolved from the GitHub API on 2026-11-29, and their `action.yml` files confirm the inputs used.
 - **Pinning covers only the new workflow.**
   `ci.yml` and `release.yml` keep their tags until a separate change.
@@ -135,7 +137,7 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 | AC4, AC5 | Static: validate, what-if, and summary precede apply; apply is gated on `mode` | A real preview and a failing-validation run |
 | AC6 | None | Contributor works; granting access is denied |
 | AC7 | Static: `SETUP.md` documents the environment subject in the immutable format, and the workflow declares the `nonprod` environment | A token from another branch is rejected |
-| AC8 | Static: `secrets.` and `vars.` appear only in `deploy.yml` | The branch-limited environment |
+| AC8 | Static: only the seven expected `secrets.` names appear, only in `deploy.yml` and never in a shell command, and no `vars.` is read | The branch-limited environment |
 | AC9 | Checklist step | Collaborator settings |
 | AC10 | Static: no secret echo or debug flags; repository search | Real run output |
 | AC11 | Fixture: the summary has type, resource type, and name only | No |
@@ -154,7 +156,31 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 ## Validation
 
 - Baseline: `bash .github/scripts/check-baseline.sh`, which lints `main.bicep` and `deploy.bicep` and runs every test file.
-- Tests: `node --test .claude/hooks/*.test.mjs infra/**/*.test.mjs`.
+- Tests: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs infra/scripts/*.test.mjs`.
 - Compile check without writing a file: `az bicep build --file infra/deploy.bicep --stdout`.
-- Negative tests: a copy of `deploy.yml` with `push:` added, an unpinned `uses:`, and a `continue-on-error` each fail the matching test.
+- Mutation checks, run by hand on a copy of the repository files on 2026-11-29 (the script is not committed): adding a `pull_request` trigger, replacing a pinned action with a tag, adding `continue-on-error`, weakening the owner comparison, adding an extra permission, putting a secret into a shell command, and removing the apply gate each made `infra/deploy.test.mjs` fail.
+  The verifier repeated six similar mutations (including `vars.` and removing the `environment:` line) and saw each caught.
 - Final review: run the `verifier` agent in a fresh session on `specs/002-azure-deployment-pipeline`.
+
+## Verifier findings and resolutions
+
+The verifier ran in a fresh context on commits 7bba998..5e9cd8f, found no failing criterion, and listed what stays unproven.
+
+| Finding | Resolution |
+| --- | --- |
+| Empty or `None` service address would wait 10 minutes before failing | The apply step fails at once, and the host pattern requires a dot. Tests added. |
+| No test for AC7 | A test checks the documented command, subject format, issuer, audience, immutable prefix, and that exactly one trust is created. |
+| AC19 test only matched words | A naming test ties the `SETUP.md` values to the parameter file, the workflow environment, and the wrapper's group name. |
+| AC8 test did not forbid `vars.` | A test forbids it. |
+| Service address line untested | A test checks the exact line and that only two summary writes exist. |
+| `SETUP.md` did not guard an empty subject prefix | It tells the owner to stop if the prefix is empty or not `repo:`. |
+| Trust accepts any run using the environment, so the branch rule is the only limit to `main` | `SETUP.md` reads the rule back, and the plan states the dependency. |
+| Plan wording drift (step order, test glob) | Corrected in this file. |
+
+Left open on purpose:
+
+- The pinned SHAs were resolved from the GitHub API and the verifier could not independently confirm the version labels.
+- AC9 stays a checklist step, and AC10 for real run output, AC12 for a real cold start, AC13, AC14 for real settings, and AC17 for a forced failure need a real run.
+- `ci.yml` and `release.yml` stay unpinned, which the spec places out of scope.
+
+Unproven until a real run: AC2, AC3, AC4 and AC5 (live), AC6, AC7, AC9, AC12, AC13, AC14, AC17, AC20, and AC21 in a populated subscription.
