@@ -77,9 +77,10 @@ Steps 8-14 are open.
 - **Some static tests are looser than their criteria.**
   The verifier found that AC3, AC4, AC6, AC8 and AC15 match text across all modules combined, that AC9 does not prove each secret is read through a secret reference, that AC13 skips resources with a parent, and that AC16 checks only for the words "Canada Central".
   Step 11 and a wider test rewrite remain open; until then these criteria are static passes of limited strength.
-- **Directus on Azure SQL is unproven.**
-  The Directus docs list `mssql` as a database client but do not name Azure SQL, and the `DB_OPTIONS__*` mapping is untested.
-  Only a deployment confirms it.
+- **Directus on Azure SQL: the database path is now shown to work, the rest is not.**
+  Console output from the first running container (2026-11-30, run 46356272866) shows that Directus 12.7.0 connected to the Azure SQL database through the private endpoint with the `DB_OPTIONS__*` settings used here, ran its migrations ("Database already initialized, skipping install", "Running migrations... Done"), loaded extensions, and started on port 8055.
+  This is evidence for the database connection and the private endpoint (part of AC7), not a proof of AC10 (license activation) or of the storage settings, which that output does not show.
+  The Directus docs said an unauthenticated `GET /server/health` returns a status, but this version answered it with 403, which made the HTTP probe restart a healthy container; the probes are now TCP probes on the service port.
 - **Basic database limits.**
   The 2 GB cap and 5 DTUs may be too small for Directus, and the guide documents a limit of three concurrent connections.
   Scaling the tier is a later change.

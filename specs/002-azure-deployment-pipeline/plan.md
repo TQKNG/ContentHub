@@ -236,4 +236,11 @@ After the region change and the owner's deletion of the old group, the run passe
 Azure keeps a subscription-level deployment record under its name in the region it was first created in, and the apply used the fixed name `contenthub-nonprod`. This was a defect in the workflow, not a limit of the subscription, and no test could have shown it because it needs a region change.
 Fix: the apply names each deployment `contenthub-nonprod-$GITHUB_RUN_ID`, so a new region never meets an old record and each record traces to its run. A test pins the name and the mutation script covers it.
 
+## Later runs and the first running container (2026-11-30)
+
+Runs 3 to 5 each failed in a different module with `ResourceNotFound` or `ParentResourceNotFound` for resources that existed. The workspace's modified time fell inside the failed run, so Azure had applied the change and the deployment service's follow-up read returned 404 (a read-after-write flake after the group was deleted and recreated in another region). Fresh runs by hand converged, and run 6 applied every resource.
+Run 6 failed only at the service check. The container console output showed Directus starting normally (database connected, migrations run, server started) while the platform's probe called `GET /server/health` every 10 seconds and received 403, so Container Apps kept restarting a working container and reported it as crashing.
+Fix: the startup and liveness probes are TCP probes on port 8055, with a test. A later change can return to an HTTP probe once the endpoints' behavior is known from the running app.
+The workflow still checks the root path of the public address, which will show whether HTTP requests reach Directus through the ingress.
+
 Now proven by the real run of the first deployment: the sign-in path (AC7 partly, AC14), the owner and branch checks passing for the owner (AC2 and AC3 partly), the environment secrets reaching the run (AC8 partly), and the push trigger (AC1 partly). Not yet proven: a refusal of a second account, the apply and the service check (AC12, AC20), and everything about the content service itself.

@@ -120,11 +120,11 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'SECRET', secretRef: 'directus-secret' }
             { name: 'LICENSE_KEY', secretRef: 'license-key' }
           ]
+          // TCP probes: Directus 12.7.0 answers GET /server/health with 403 without a token, so an HTTP probe on it restarts a healthy container.
           probes: [
             {
               type: 'Startup'
-              httpGet: {
-                path: '/server/health'
+              tcpSocket: {
                 port: 8055
               }
               periodSeconds: 10
@@ -132,8 +132,7 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
             }
             {
               type: 'Liveness'
-              httpGet: {
-                path: '/server/health'
+              tcpSocket: {
                 port: 8055
               }
               periodSeconds: 30
