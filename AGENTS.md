@@ -6,7 +6,7 @@
 - Primary users: The repository owner; this is a single-maintainer personal project.
 - Main outcome: A reviewable, repeatable non-production environment, specified in `specs/001-azure-infrastructure-baseline/spec.md`.
 - Repository type: infrastructure.
-- Supported runtime or platform: Azure in Canada Central, defined in Bicep; Directus runs from its container image. Node.js only runs local tests and agent hooks.
+- Supported runtime or platform: Azure in Canada East, defined in Bicep; Directus runs from its container image. Node.js only runs local tests and agent hooks.
 - Current default branch: `main`.
 
 ## Instruction precedence
@@ -145,7 +145,7 @@
 - Logging: send logs to one Log Analytics workspace with 30-day retention.
 - Configuration: non-secret values live in `infra/main.bicepparam`; secrets are `@secure()` parameters supplied at deployment time.
 - API or interface design: Not configured - this repository defines no API.
-- Tag every resource with `owner`, `environment` and `purpose`, and deploy only to `canadacentral`.
+- Tag every resource with `owner`, `environment` and `purpose`, and deploy only to `canadaeast`.
 - Pin the Directus image through the `directusVersion` parameter; never use `latest`.
 
 ## Architecture boundaries

@@ -1,7 +1,7 @@
 targetScope = 'subscription'
 
 @allowed([
-  'canadacentral'
+  'canadaeast'
 ])
 param location string
 param owner string

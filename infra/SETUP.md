@@ -26,7 +26,7 @@ IDENTITY_NAME="id-${OWNER}-${PURPOSE}-${ENVIRONMENT}-deploy"
 
 ## 1. Review the cost estimate
 
-Open `infra/COST.md`, check each line in the Azure pricing calculator for Canada Central, and confirm the Container Apps meter noted under "Items to confirm".
+Open `infra/COST.md`, check each line in the Azure pricing calculator for Canada East, and confirm the Container Apps meter noted under "Items to confirm".
 Fill in the Review section (reviewer, date, calculator link).
 Do not continue until this is done; the estimate must be reviewed before the first deployment.
 
@@ -135,6 +135,19 @@ Changes to tests, documents, and specifications start nothing.
 - Nothing previews a change before it is merged, so read the diff of a deployment-starting change carefully before you merge it.
 
 Record the outcome of the first runs in `specs/002-azure-deployment-pipeline/plan.md`.
+
+## If the region has to change
+
+A resource group cannot move to another region, and a deployment into an existing group of the same name in a different region fails.
+The environment was first deployed to Canada Central, where Azure refused to create the SQL server (`ProvisioningDisabled`) and left a partly built group `rg-tqkng-contenthub-cms-nonprod` behind.
+Before the first deployment to Canada East, delete that group yourself; it holds only a storage account, a Log Analytics workspace, a virtual network, and a private DNS zone, and no data:
+
+```sh
+az group delete --name "rg-${OWNER}-${PURPOSE}-${ENVIRONMENT}"
+```
+
+The command asks for confirmation. Check the group's location first with `az group show --name "rg-${OWNER}-${PURPOSE}-${ENVIRONMENT}" --query location`.
+The same applies to any later region change.
 
 ## Not covered here
 

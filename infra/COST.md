@@ -3,7 +3,10 @@
 Status: **drafted, not yet reviewed by the owner.**
 The figures come from the public Azure Retail Prices API, queried on 2026-11-28 for USD list prices.
 They are planning estimates, not a quote, and they depend on the usage assumptions below.
-The owner must check them in the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) for Canada Central and complete the review before the first provisioning.
+The owner must check them in the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) for Canada East and complete the review before the first provisioning.
+
+The region changed from Canada Central to Canada East on 2026-11-30, because Azure refused to create the SQL server in Canada Central for this subscription.
+The figures below were queried for Canada Central and have not been re-queried for Canada East, so treat every line as unconfirmed until the calculator check is done.
 
 Do not assume any Azure free offer applies to this subscription.
 The low case below applies the Container Apps free grant and the Log Analytics free allowance.
@@ -24,7 +27,7 @@ The high case applies neither.
 
 ## Unit prices used
 
-All prices are USD list prices for Canada Central unless noted.
+All prices are USD list prices for Canada Central (the Canada East prices are still to be confirmed) unless noted.
 
 - SQL Database Single Basic, B DTU: 0.177 per day.
 - Container Apps Standard: vCPU active 0.000034 per second, memory active 0.000004 per GiB-second, requests 0.40 per million.
@@ -32,7 +35,7 @@ All prices are USD list prices for Canada Central unless noted.
 - Blob Storage Hot LRS: data stored 0.02 per GB-month, write operations 0.055 per 10,000, read operations 0.0044 per 10,000.
 - Log Analytics Analytics Logs: ingestion 2.76 per GB; the first 5 GB per month per billing account are free; 31 days of retention are included.
 - Private Link standard private endpoint: 0.01 per hour and 0.01 per GB processed.
-  The API lists these under the "Global" region group, not Canada Central, so confirm them in the calculator.
+  The API lists these under the "Global" region group, not a specific region, so confirm them in the calculator.
 - Azure DNS private zone: 0.50 per zone per month and 0.40 per million queries.
 
 ## Usage assumptions

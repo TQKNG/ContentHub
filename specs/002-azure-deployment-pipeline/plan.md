@@ -34,7 +34,7 @@ Constraints that shape the design:
 
 | File | Purpose |
 | --- | --- |
-| `infra/deploy.bicep` | `targetScope = 'subscription'`. Creates the one resource group (convention name, Canada Central, owner, environment, and purpose tags) and deploys `main.bicep` as a module scoped to it. Forwards the four secure parameters and the `serviceHostname` output. |
+| `infra/deploy.bicep` | `targetScope = 'subscription'`. Creates the one resource group (convention name, Canada East, owner, environment, and purpose tags) and deploys `main.bicep` as a module scoped to it. Forwards the four secure parameters and the `serviceHostname` output. |
 | `infra/deploy.bicepparam` | Non-secret values, plus the four secure parameters read from process environment variables, so no secret is in any file. |
 | `infra/scripts/summarize-whatif.mjs` | Reads what-if JSON and writes only change type, resource type, and resource name to the run summary. |
 | `infra/scripts/check-service.mjs` | Requests the root path of the service address, accepts 2xx or 3xx without following redirects, and retries until a deadline. |
@@ -70,7 +70,7 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
   The owner check fails unless the triggering actor equals the repository owner, and both checks run before checkout and sign-in, so a refused run touches no cloud.
 - The apply step stops with an error when the deployment returns an empty or `None` service address, and the service check accepts only a host name that contains a dot.
 - Sign-in uses the pinned login action with client, tenant, and subscription identifiers from the environment's secrets. No stored credential field is used.
-- Commands are `az deployment sub validate`, `az deployment sub what-if --no-pretty-print`, and `az deployment sub create`, each with `--location canadacentral --parameters infra/deploy.bicepparam` and no template file argument.
+- Commands are `az deployment sub validate`, `az deployment sub what-if --no-pretty-print`, and `az deployment sub create`, each with `--location canadaeast --parameters infra/deploy.bicepparam` and no template file argument.
 - Secrets arrive as step environment variables read by `deploy.bicepparam`. No shell tracing, no debug flags, and the deployment output is limited to `serviceHostname`.
 - Every third-party `uses:` is pinned to a full commit SHA.
   The SHAs are resolved read-only at implementation time and never invented.
@@ -213,3 +213,21 @@ The verifier found no failing criterion and the same unproven set as before, plu
 | The mutation counts in the plan could not be reproduced | The mutation script is committed and the plan cites it. |
 
 Still unproven until real runs: the same list as above, plus the behavior of a real merge, queueing under a real concurrency group, and `azure/login` with empty inputs.
+
+## First deployment (2026-11-30, run 46352382165, commit 8c837c2)
+
+Merging the pull request started the workflow as designed. Evidence from the run:
+
+- Passed: the owner check, the default-branch check, checkout, `azure/login` (so the federated credential, the immutable subject, and the `nonprod` environment secrets work), validate, and preview. The identity's Contributor role was enough to create the resource group and start the deployment.
+- Failed at "Apply the changes", with the service check skipped: Azure refused to create the SQL server in Canada Central with `ProvisioningDisabled: Provisioning is restricted in this region`. This is a subscription limit, not a defect of the definitions.
+- Left behind, read-only listing of the group: the storage account, the Log Analytics workspace, the virtual network, and the private DNS zone with its link. No database, private endpoint, Container Apps environment, or Directus.
+
+Decision (owner, 2026-11-30): move to Canada East instead of requesting SQL access in Canada Central. The change touches spec 001 (AC14 and its behavior line), spec 002 (the group's region), the allowed value in `main.bicep` and `deploy.bicep`, both parameter files, the three deployment commands, the tests, and the documents.
+
+Consequences:
+- A resource group cannot change region, so the old group in Canada Central must be deleted by the owner before the first deployment to Canada East (documented in `infra/SETUP.md`). No agent deletes cloud resources.
+- The cost estimate was queried for Canada Central and is unconfirmed for Canada East.
+- Canada East may carry the same SQL restriction; only a run shows it.
+- Merging this change starts a deployment, because `deploy.bicep` and the parameter files are deployment inputs.
+
+Now proven by the real run: the sign-in path (AC7 partly, AC14), the owner and branch checks passing for the owner (AC2 and AC3 partly), the environment secrets reaching the run (AC8 partly), and the push trigger (AC1 partly). Not yet proven: a refusal of a second account, the apply and the service check (AC12, AC20), and everything about the content service itself.
