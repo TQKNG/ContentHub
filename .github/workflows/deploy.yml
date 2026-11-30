@@ -88,7 +88,7 @@ jobs:
           DIRECTUS_SECRET: ${{ secrets.DIRECTUS_SECRET }}
           LICENSE_KEY: ${{ secrets.LICENSE_KEY }}
         run: |
-          hostname=$(az deployment sub create --name contenthub-nonprod --location canadaeast --parameters infra/deploy.bicepparam --query properties.outputs.serviceHostname.value --output tsv)
+          hostname=$(az deployment sub create --name "contenthub-nonprod-$GITHUB_RUN_ID" --location canadaeast --parameters infra/deploy.bicepparam --query properties.outputs.serviceHostname.value --output tsv)
           case "$hostname" in
             ""|None)
               echo "::error::The deployment returned no service address."

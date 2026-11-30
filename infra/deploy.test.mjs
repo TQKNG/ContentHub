@@ -89,6 +89,8 @@ test("AC4/AC5: validate, preview, and summary come before apply, and only apply 
   assert.match(steps[preview], /summarize-whatif\.mjs/);
   assert.match(steps[preview], /\$GITHUB_STEP_SUMMARY/);
   assert.equal((workflow.match(/az deployment sub create/g) ?? []).length, 1);
+  // Azure keeps a subscription-level deployment record under its name in one region, so a fixed name fails after a region change.
+  assert.match(steps[apply], /az deployment sub create --name "contenthub-nonprod-\$GITHUB_RUN_ID" --location /);
   for (const index of [validate, preview]) {
     assert.ok(!/^ {8}if:/m.test(steps[index]), "validate and preview always run");
   }
