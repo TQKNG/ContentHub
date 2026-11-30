@@ -1,10 +1,22 @@
 name: Deploy
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/deploy.yml'
+      - 'infra/main.bicep'
+      - 'infra/main.bicepparam'
+      - 'infra/deploy.bicep'
+      - 'infra/deploy.bicepparam'
+      - 'infra/modules/**'
+      - 'infra/scripts/summarize-whatif.mjs'
+      - 'infra/scripts/check-service.mjs'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview shows the changes only; apply also deploys them'
+        description: 'preview shows the changes only; apply also deploys them (a push to main always applies)'
         type: choice
         options:
           - preview
@@ -68,7 +80,7 @@ jobs:
           node infra/scripts/summarize-whatif.mjs "$RUNNER_TEMP/whatif.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Apply the changes
         id: apply
-        if: inputs.mode == 'apply'
+        if: inputs.mode != 'preview'
         env:
           SQL_ADMIN_PASSWORD: ${{ secrets.SQL_ADMIN_PASSWORD }}
           DIRECTUS_KEY: ${{ secrets.DIRECTUS_KEY }}
@@ -85,7 +97,7 @@ jobs:
           echo "hostname=$hostname" >> "$GITHUB_OUTPUT"
           echo "Service address: https://$hostname/" >> "$GITHUB_STEP_SUMMARY"
       - name: Check that the service answers
-        if: inputs.mode == 'apply'
+        if: inputs.mode != 'preview'
         env:
           SERVICE_HOST: ${{ steps.apply.outputs.hostname }}
         run: node infra/scripts/check-service.mjs "$SERVICE_HOST"

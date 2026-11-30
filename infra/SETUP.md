@@ -118,13 +118,22 @@ gh api "repos/${REPO}/collaborators" --jq '.[] | {login, permissions}'
 
 The list must show only the owner. Anyone else with write access could change the workflow and use the secrets.
 
-## 8. Run it
+## 8. Deploy
 
-1. Open Actions, choose `Deploy`, and run it from `main` with mode `preview`. The run summary lists each change's type, resource type, and name.
-2. When the preview matches what you expect, run it again with mode `apply`. The run finishes only when the service answers at its public address.
+Nothing starts a deployment until you finish steps 1 to 7 and merge a change.
+The merge of a change to the deployment inputs is the deployment: a push to `main` that touches `infra/main.bicep`, `infra/deploy.bicep`, either parameter file, `infra/modules/`, the two deployment scripts, or `.github/workflows/deploy.yml` starts the `Deploy` workflow, and that run always applies.
+Changes to tests, documents, and specifications start nothing.
 
-A first preview on an empty subscription may list the resource group without every nested resource; note what you see.
-Record the outcome of both runs in `specs/002-azure-deployment-pipeline/plan.md`.
+- If a deployment-starting change reaches `main` before steps 1 to 7 are finished, the run fails at sign-in and changes nothing in Azure.
+  GitHub may also create an empty `nonprod` environment on that first run; step 5 updates it, so repeat step 5 and step 6 afterwards.
+- To see the changes without applying them, open Actions, choose `Deploy`, and run it from `main` with mode `preview`.
+  The run summary lists each change's type, resource type, and name.
+  To repeat a failed run, re-run it or start it by hand with mode `apply`.
+- A run finishes successfully only when the service answers at its public address.
+- A first run on an empty subscription may list the resource group without every nested resource; note what you see.
+- Nothing previews a change before it is merged, so read the diff of a deployment-starting change carefully before you merge it.
+
+Record the outcome of the first runs in `specs/002-azure-deployment-pipeline/plan.md`.
 
 ## Not covered here
 

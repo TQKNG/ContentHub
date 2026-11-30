@@ -19,7 +19,7 @@ const deployBicep = read(infraDir, "deploy.bicep");
 const deployParams = read(infraDir, "deploy.bicepparam");
 const mainBicep = read(infraDir, "main.bicep");
 const mainParams = read(infraDir, "main.bicepparam");
-const steps = workflow.split(/^ {6}- /m).slice(1);
+const steps = workflow.slice(workflow.indexOf("\njobs:")).split(/^ {6}- /m).slice(1);
 const stepIndex = (marker) => steps.findIndex((step) => step.includes(marker));
 const runText = (step) => (step.includes("run:") ? step.slice(step.indexOf("run:")) : "");
 
@@ -27,12 +27,36 @@ function literalParams(source) {
   return Object.fromEntries([...source.matchAll(/^param (\w+) = '([^']*)'$/gm)].map((match) => [match[1], match[2]]));
 }
 
-test("AC1: only a manual trigger starts a deployment", () => {
+test("AC1: only a push to the default branch that touches deployment inputs, or a manual start, starts a deployment", () => {
   const onBlock = workflow.match(/^on:\n([\s\S]*?)^\S/m)[1];
   const events = [...onBlock.matchAll(/^ {2}([a-z_]+):/gm)].map((match) => match[1]);
-  assert.deepEqual(events, ["workflow_dispatch"]);
+  assert.deepEqual(events, ["push", "workflow_dispatch"]);
+  const pushBlock = onBlock.match(/^ {2}push:\n([\s\S]*?)^ {2}workflow_dispatch:/m)[1];
+  const [branchPart, pathPart] = pushBlock.split(/^ {4}paths:\n/m);
+  assert.deepEqual([...branchPart.matchAll(/^ {6}- (\S+)$/gm)].map((match) => match[1]), ["main"]);
+  const paths = [...pathPart.matchAll(/^ {6}- '([^']+)'$/gm)].map((match) => match[1]).sort();
+  assert.deepEqual(paths, [
+    ".github/workflows/deploy.yml",
+    "infra/deploy.bicep",
+    "infra/deploy.bicepparam",
+    "infra/main.bicep",
+    "infra/main.bicepparam",
+    "infra/modules/**",
+    "infra/scripts/check-service.mjs",
+    "infra/scripts/summarize-whatif.mjs"
+  ]);
+  assert.ok(!paths.some((path) => /test|\.md$|specs|\*\*$/.test(path) && path !== "infra/modules/**"), "a path would deploy for tests or documents");
   assert.match(onBlock, /options:\n\s+- preview\n\s+- apply/);
   assert.match(onBlock, /default: preview/);
+});
+
+test("AC22: nothing before sign-in reads a secret or runs a cloud command", () => {
+  const login = stepIndex("azure/login@");
+  assert.ok(login > 0);
+  for (const step of steps.slice(0, login)) {
+    assert.ok(!step.includes("secrets."), "a step before sign-in reads a secret");
+    assert.ok(!/\baz /.test(step), "a step before sign-in runs a cloud command");
+  }
 });
 
 test("AC2: the owner check fails the run before any sign-in", () => {
@@ -65,8 +89,9 @@ test("AC4/AC5: validate, preview, and summary come before apply, and only apply 
   for (const index of [validate, preview]) {
     assert.ok(!/^ {8}if:/m.test(steps[index]), "validate and preview always run");
   }
-  assert.match(steps[apply], /^ {8}if: inputs\.mode == 'apply'$/m);
-  assert.match(steps[stepIndex("check-service.mjs")], /^ {8}if: inputs\.mode == 'apply'$/m);
+  // A push has no mode input, so only an explicit preview from a manual start skips the apply.
+  assert.match(steps[apply], /^ {8}if: inputs\.mode != 'preview'$/m);
+  assert.match(steps[stepIndex("check-service.mjs")], /^ {8}if: inputs\.mode != 'preview'$/m);
 });
 
 test("AC8: secrets are used only by the deployment workflow, in env and with blocks, never in a shell command", () => {
