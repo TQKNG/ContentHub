@@ -110,7 +110,7 @@
 - Formatter: Not configured - no formatter selected.
 - Type checker: Not configured - no typed source code.
 - Build system: Not configured - no build artifact; Bicep compiles during lint.
-- Required CI workflow: `.github/workflows/ci.yml`. The `Deploy` workflow (`.github/workflows/deploy.yml`) is manual, owner-only, and not a required check; no agent runs it or the commands in `infra/SETUP.md`.
+- Required CI workflow: `.github/workflows/ci.yml`. The `Deploy` workflow (`.github/workflows/deploy.yml`) is owner-only, not a required check, and deploys when a change to the deployment inputs is merged to the default branch (or is started by hand); no agent runs it or the commands in `infra/SETUP.md`, and a change that touches a deployment input needs the owner's explicit approval before it is merged.
 - Required CI status check: `repository-baseline`.
 - Run formatting checks without rewriting unrelated files.
 - Fix new warnings introduced by the change.

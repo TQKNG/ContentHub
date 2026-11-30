@@ -1,10 +1,10 @@
 # Plan: Azure deployment pipeline
 
-Specification: [spec.md](spec.md), accepted by the owner on 2026-11-29 (AC1-AC22).
+Specification: [spec.md](spec.md), accepted by the owner on 2026-11-29 (AC1-AC23), then amended the same day so that a merge to the default branch deploys automatically.
 
 ## Summary
 
-The plan adds one manual, owner-only workflow that signs in with a short-lived federated identity, previews, optionally applies, creates the resource group itself, and then checks the service.
+The plan adds one owner-only workflow, started by a merge to the default branch or by hand, that signs in with a short-lived federated identity, previews, optionally applies, creates the resource group itself, and then checks the service.
 It was written before implementation, as `AGENTS.md` requires.
 No cloud resource exists, and nothing in this plan authorizes the agent to create one.
 
@@ -59,12 +59,14 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 
 **Workflow `deploy.yml`.**
 
-- Trigger: `workflow_dispatch` only, with a `mode` input (`preview` by default, or `apply`). No `push`, `pull_request`, or `schedule` key.
+- Triggers: a `push` to `main` that touches one of eight listed deployment inputs (`.github/workflows/deploy.yml`, `infra/main.bicep`, `infra/main.bicepparam`, `infra/deploy.bicep`, `infra/deploy.bicepparam`, `infra/modules/**`, and the two deployment scripts), and `workflow_dispatch` with a `mode` input (`preview` by default, or `apply`).
+  Tests, documents, and specifications are not in the list, so they start nothing. No `pull_request`, `pull_request_target`, or `schedule` key exists, and a test pins the exact path list.
+- A push has no `mode` input, so the apply and service-check steps run unless a manual start chose `preview` (`if: inputs.mode != 'preview'`).
 - Permissions: `contents: read` and `id-token: write` only.
   Concurrency group `deploy` without cancellation.
 - One job bound to the `nonprod` environment, whose deployment-branch rule allows only `main`.
   A run from another branch stops before secrets load, and an explicit check also compares the ref to the default branch.
-- Step order: owner check, branch check, pinned checkout, sign-in, validate, what-if, summarize, apply (only when `mode` is `apply`), service check.
+- Step order: owner check, branch check, pinned checkout, sign-in, validate, what-if, summarize, apply (unless a manual start chose `preview`), service check.
   The owner check fails unless the triggering actor equals the repository owner, and both checks run before checkout and sign-in, so a refused run touches no cloud.
 - The apply step stops with an error when the deployment returns an empty or `None` service address, and the service check accepts only a host name that contains a dot.
 - Sign-in uses the pinned login action with client, tenant, and subscription identifiers from the environment's secrets. No stored credential field is used.
@@ -114,6 +116,11 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 - **A read-only preview is not possible.** What-if needs the same permissions as the deployment, so the pull request preview deferred to a later specification will need a custom role rather than Reader.
 - **Passing four secrets.** Environment-variable references in `deploy.bicepparam` hold only variable names, not values.
   Read literally, spec 001's rule that parameter files contain no secret settings still holds; a test and a note record this, and `main.bicepparam` stays unchanged.
+- **A merge deploys, with no preview before it.** The owner accepted this on 2026-11-29 until a pull request preview exists.
+  The only safeguards are the owner's review of the diff, the validate and what-if steps inside the run, and the health check; a bad merge deploys immediately and is fixed forward.
+- **The first deployment-starting merge is the first deployment.** The merge that brings this workflow to `main` touches `deploy.yml` and `infra/`, so it runs the workflow.
+  The owner finishes `infra/SETUP.md` (including the cost review) first, or accepts one run that fails visibly at sign-in. GitHub may create an empty `nonprod` environment on that run; the setup steps update it.
+- **The push actor.** The owner check compares the account that caused the run to the repository owner, which for a squash merge through the page is the account that merged; a merge by another account or a bot is refused.
 - **Contributor on a shared subscription** is accepted.
   AC21's static check guarantees the template, not the role.
 - **Root path returns a redirect**, which the check accepts.
@@ -131,10 +138,10 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 
 | Criterion | Proof offline | Needs the real environment |
 | --- | --- | --- |
-| AC1 | Static: only `workflow_dispatch` | No |
+| AC1 | Static: only `push` to `main` with the exact path list, and `workflow_dispatch`; six mutations of the trigger were caught | A real merge that touches a listed path, and one that touches none |
 | AC2 | Static: the guard compares the triggering actor and precedes sign-in | A refused attempt by a second account |
 | AC3 | Static: an explicit ref check precedes sign-in | The environment's branch rule |
-| AC4, AC5 | Static: validate, what-if, and summary precede apply; apply is gated on `mode` | A real preview and a failing-validation run |
+| AC4, AC5 | Static: validate, what-if, and summary precede apply; apply runs unless a manual start chose `preview` | A real preview and a failing-validation run |
 | AC6 | None | Contributor works; granting access is denied |
 | AC7 | Static: `SETUP.md` documents the environment subject in the immutable format, and the workflow declares the `nonprod` environment | A token from another branch is rejected |
 | AC8 | Static: only the seven expected `secrets.` names appear, only in `deploy.yml` and never in a shell command, and no `vars.` is read | The branch-limited environment |
@@ -149,9 +156,10 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 | AC17 | Static: no `continue-on-error` or fallback | A forced failure run |
 | AC18 | Static: `ci.yml` and the baseline script have no sign-in | No |
 | AC19 | Static: `SETUP.md` covers each step and the cost review, with no secret values | No |
-| AC20 | None | A full run on an empty subscription |
+| AC20 | None | A merge on an empty subscription after the setup |
 | AC21 | Static: the wrapper has one resource group and one module scoped to it | The what-if listing in a populated subscription |
-| AC22 | Verifier report | Items above stay UNPROVEN |
+| AC22 | Static: no step before sign-in reads a secret or runs a cloud command | A run before the setup fails at sign-in |
+| AC23 | Verifier report | Items above stay UNPROVEN |
 
 ## Validation
 
@@ -183,4 +191,10 @@ Left open on purpose:
 - AC9 stays a checklist step, and AC10 for real run output, AC12 for a real cold start, AC13, AC14 for real settings, and AC17 for a forced failure need a real run.
 - `ci.yml` and `release.yml` stay unpinned, which the spec places out of scope.
 
-Unproven until a real run: AC2, AC3, AC4 and AC5 (live), AC6, AC7, AC9, AC12, AC13, AC14, AC17, AC20, and AC21 in a populated subscription.
+Unproven until a real run: AC1 (a real merge), AC2, AC3, AC4 and AC5 (live), AC6, AC7, AC9, AC12, AC13, AC14, AC17, AC20, AC21 in a populated subscription, and AC22.
+
+## Spec change after the first verification
+
+The owner then asked for no manual start, and the spec was amended (commit `0de5838`) so that a merge to the default branch deploys.
+The verifier report above covers the manual-only version.
+The trigger, the apply condition, the setup guide, and the tests changed afterwards (fourteen hand-run mutations, six of them of the trigger, all caught), so a second verifier run on this branch is needed before the pull request is opened.

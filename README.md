@@ -17,7 +17,7 @@ Monitoring runs through Log Analytics with 30-day retention.
 
 Nothing is deployed yet.
 The cost estimate in [infra/COST.md](infra/COST.md) is not reviewed.
-A manual, owner-only `Deploy` workflow exists but has never run; the owner prepares Azure and GitHub once with [infra/SETUP.md](infra/SETUP.md).
+An owner-only `Deploy` workflow deploys when a change to the infrastructure definitions is merged to `main`, but it has never run; the owner prepares Azure and GitHub once with [infra/SETUP.md](infra/SETUP.md) before such a merge.
 The accepted specification is [specs/001-azure-infrastructure-baseline/spec.md](specs/001-azure-infrastructure-baseline/spec.md).
 
 ## Quick Start
