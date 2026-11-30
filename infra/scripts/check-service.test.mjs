@@ -82,7 +82,7 @@ test("AC12: a refused connection fails without leaking details", async () => {
 });
 
 test("command line rejects a missing or malformed host before any request", () => {
-  for (const args of [[], ["bad host"], ["https://example.com/path"], ["host;rm"]]) {
+  for (const args of [[], ["bad host"], ["https://example.com/path"], ["host;rm"], ["None"], ["localhost"], ["example..com"], ["-bad.example.com"]]) {
     const result = spawnSync(process.execPath, [SCRIPT_PATH, ...args], { encoding: "utf8" });
     assert.notEqual(result.status, 0, args.join(" "));
     assert.match(result.stderr, /host/i);

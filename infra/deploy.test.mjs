@@ -97,6 +97,23 @@ test("AC8: only the steps that need the four deployment secrets receive them", (
   }
 });
 
+test("AC8: the workflow reads no repository variables and no settings outside the environment secrets", () => {
+  assert.ok(!/\bvars\./.test(workflow), "a repository variable is read");
+});
+
+test("the apply step stops on a missing service address before handing it on", () => {
+  const apply = steps[stepIndex("az deployment sub create")];
+  assert.ok(apply.indexOf('case "$hostname" in') >= 0 && apply.indexOf('case "$hostname" in') < apply.indexOf("GITHUB_OUTPUT"));
+  assert.match(apply, /""\|None\)/);
+  assert.match(apply, /exit 1/);
+  assert.match(apply, /echo "Service address: https:\/\/\$hostname\/" >> "\$GITHUB_STEP_SUMMARY"/);
+});
+
+test("AC10: no summary line other than the change table and the service address is written", () => {
+  const writes = [...workflow.matchAll(/>> "\$GITHUB_STEP_SUMMARY"/g)];
+  assert.equal(writes.length, 2);
+});
+
 test("AC10: no tracing, debug flag, or echo that could print a secret", () => {
   for (const forbidden of [/set -x/, /--debug/, /--verbose/, /ACTIONS_STEP_DEBUG/, /ACTIONS_RUNNER_DEBUG/, /echo[^\n]*(?:PASSWORD|KEY|SECRET)/]) {
     assert.ok(!forbidden.test(workflow), `forbidden pattern ${forbidden}`);
@@ -208,6 +225,29 @@ test("the four secure parameters are read only from the matching environment var
     assert.match(workflow, new RegExp(`${variable}: \\$\\{\\{ secrets\\.${variable} \\}\\}`));
   }
   assert.ok(!/readEnvironmentVariable\('[A-Z_]+',/.test(deployParams), "a default value is supplied for a secret");
+});
+
+test("AC7: the documented trust accepts only the nonprod environment of this repository, in the immutable subject format", () => {
+  const setup = read(infraDir, "SETUP.md");
+  assert.match(setup, /^PREFIX=\$\(gh api "repos\/\$\{REPO\}\/actions\/oidc\/customization\/sub" --jq \.sub_claim_prefix\)$/m);
+  assert.match(setup, /\\"subject\\":\\"\$\{PREFIX\}:environment:\$\{ENVIRONMENT\}\\"/);
+  assert.match(setup, /\\"issuer\\":\\"https:\/\/token\.actions\.githubusercontent\.com\\"/);
+  assert.match(setup, /\\"audiences\\":\[\\"api:\/\/AzureADTokenExchange\\"\]/);
+  assert.match(setup, /`repo:[A-Za-z]+@\d+\/[A-Za-z]+@\d+`/, "the immutable prefix with owner and repository identifiers is documented");
+  assert.equal((setup.match(/federated-credential create/g) ?? []).length, 1, "exactly one trust is created");
+});
+
+test("naming: the setup values match the parameter file and the workflow's environment", () => {
+  const setup = read(infraDir, "SETUP.md");
+  const values = literalParams(deployParams);
+  const assigned = (name) => setup.match(new RegExp(`^${name}=(\\S+)$`, "m"))?.[1];
+  assert.equal(assigned("OWNER"), values.owner);
+  assert.equal(assigned("PURPOSE"), values.purpose);
+  assert.equal(assigned("ENVIRONMENT"), values.environmentName);
+  assert.match(workflow, new RegExp(`^ {4}environment: ${values.environmentName}$`, "m"));
+  assert.match(setup, /^IDENTITY_NAME="id-\$\{OWNER\}-\$\{PURPOSE\}-\$\{ENVIRONMENT\}-deploy"$/m);
+  assert.match(setup, /rg-\$\{OWNER\}-\$\{PURPOSE\}-\$\{ENVIRONMENT\}/);
+  assert.match(deployBicep, /'rg-\$\{owner\}-\$\{purpose\}-\$\{environmentName\}'/);
 });
 
 test("AC19: the setup steps cover the identity, trust, role, environment, settings, and cost review", () => {

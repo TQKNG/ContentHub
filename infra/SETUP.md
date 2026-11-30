@@ -52,6 +52,7 @@ echo "$PREFIX"
 ```
 
 For this repository the prefix is `repo:TQKNG@83807651/ContentHub@1473937520`.
+Check that it starts with `repo:` and is not empty; if it is empty or different, stop and do not create the credential.
 The subject for the environment is the prefix followed by `:environment:nonprod`.
 
 ```sh
@@ -80,6 +81,13 @@ JSON
 gh api --method POST "repos/${REPO}/environments/${ENVIRONMENT}/deployment-branch-policies" -f name=main -f type=branch
 ```
 
+Read the rule back and confirm that it lists only `main`:
+
+```sh
+gh api "repos/${REPO}/environments/${ENVIRONMENT}/deployment-branch-policies" --jq '.branch_policies[].name'
+```
+
+The trust in step 3 accepts any run that uses this environment, so this branch rule is what limits sign-in to the default branch.
 Only runs from `main` can use this environment, so a pull request, fork, or other branch cannot read its secrets.
 No required reviewer is configured, because the owner-only manual start is the gate.
 

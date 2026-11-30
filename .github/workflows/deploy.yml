@@ -76,6 +76,12 @@ jobs:
           LICENSE_KEY: ${{ secrets.LICENSE_KEY }}
         run: |
           hostname=$(az deployment sub create --name contenthub-nonprod --location canadacentral --parameters infra/deploy.bicepparam --query properties.outputs.serviceHostname.value --output tsv)
+          case "$hostname" in
+            ""|None)
+              echo "::error::The deployment returned no service address."
+              exit 1
+              ;;
+          esac
           echo "hostname=$hostname" >> "$GITHUB_OUTPUT"
           echo "Service address: https://$hostname/" >> "$GITHUB_STEP_SUMMARY"
       - name: Check that the service answers

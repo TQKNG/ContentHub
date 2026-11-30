@@ -2,7 +2,8 @@ import { get as httpGet } from "node:http";
 import { get as httpsGet } from "node:https";
 import { pathToFileURL } from "node:url";
 
-const HOST_PATTERN = /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
+// A deployed address always has a dot, which also rejects the word "None" that the Azure CLI prints for a missing output.
+const HOST_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 const DEFAULT_INTERVAL_MS = 15 * 1000;
 
