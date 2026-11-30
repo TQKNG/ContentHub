@@ -27,6 +27,7 @@ const mutations = [
   ["apply gate removed", (text) => text.replace(/(name: Apply the changes\n\s+id: apply\n)\s+if: inputs\.mode != 'preview'\n/, "$1")],
   ["push no longer applies", (text) => text.replace(/(name: Apply the changes\n\s+id: apply\n\s+if: )inputs\.mode != 'preview'/, "$1inputs.mode == 'apply'")],
   ["cloud command before sign-in", (text) => text.replace("      - uses: actions/checkout", "      - name: Early\n        run: az account show\n      - uses: actions/checkout")],
+  ["fixed deployment name", (text) => text.replace('--name "contenthub-nonprod-$GITHUB_RUN_ID"', "--name contenthub-nonprod")],
   ["running deployment may be cancelled", (text) => text.replace("cancel-in-progress: false", "cancel-in-progress: true")],
   ["every run shares the preview group", (text) => text.replace(/^ {2}group: .*$/m, "  group: deploy-preview")]
 ];

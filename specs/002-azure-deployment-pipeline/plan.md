@@ -230,4 +230,10 @@ Consequences:
 - Canada East may carry the same SQL restriction; only a run shows it.
 - Merging this change starts a deployment, because `deploy.bicep` and the parameter files are deployment inputs.
 
-Now proven by the real run: the sign-in path (AC7 partly, AC14), the owner and branch checks passing for the owner (AC2 and AC3 partly), the environment secrets reaching the run (AC8 partly), and the push trigger (AC1 partly). Not yet proven: a refusal of a second account, the apply and the service check (AC12, AC20), and everything about the content service itself.
+## Second deployment (2026-11-30, run 46353300644, commit 1a08c09)
+
+After the region change and the owner's deletion of the old group, the run passed the same steps and failed at apply again, with a different error: `InvalidDeploymentLocation: The deployment 'CONTENTHUB-NONPROD' already exists in location 'canadacentral'`.
+Azure keeps a subscription-level deployment record under its name in the region it was first created in, and the apply used the fixed name `contenthub-nonprod`. This was a defect in the workflow, not a limit of the subscription, and no test could have shown it because it needs a region change.
+Fix: the apply names each deployment `contenthub-nonprod-$GITHUB_RUN_ID`, so a new region never meets an old record and each record traces to its run. A test pins the name and the mutation script covers it.
+
+Now proven by the real run of the first deployment: the sign-in path (AC7 partly, AC14), the owner and branch checks passing for the owner (AC2 and AC3 partly), the environment secrets reaching the run (AC8 partly), and the push trigger (AC1 partly). Not yet proven: a refusal of a second account, the apply and the service check (AC12, AC20), and everything about the content service itself.
