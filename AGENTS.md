@@ -27,6 +27,7 @@
 - Lint: `az bicep lint --file infra/main.bicep` and `az bicep lint --file infra/deploy.bicep` (requires the Azure CLI with Bicep).
 - Build: `Not configured` (no build artifact; lint compiles the templates).
 - Single test: `node --test infra/infra.test.mjs`.
+- Workflow mutation check: `node infra/scripts/mutate-workflow.mjs` (run after editing `deploy.yml` or `infra/deploy.test.mjs`; it must report that every mutation was caught).
 - Type check: `Not configured` (no typed source code).
 - Format check: `Not configured` (no formatter selected).
 - Format files: `Not configured` (no formatter selected).

@@ -85,6 +85,7 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
 │   └── scripts/
 │       ├── check-service.mjs
 │       ├── check-service.test.mjs
+│       ├── mutate-workflow.mjs
 │       ├── summarize-whatif.mjs
 │       └── summarize-whatif.test.mjs
 └── .github/

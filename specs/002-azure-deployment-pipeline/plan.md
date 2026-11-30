@@ -138,7 +138,7 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 
 | Criterion | Proof offline | Needs the real environment |
 | --- | --- | --- |
-| AC1 | Static: only `push` to `main` with the exact path list, and `workflow_dispatch`; six mutations of the trigger were caught | A real merge that touches a listed path, and one that touches none |
+| AC1 | Static: only `push` to `main` with the exact path list, and `workflow_dispatch`; seven mutations of the trigger are caught by the mutation script | A real merge that touches a listed path, and one that touches none |
 | AC2 | Static: the guard compares the triggering actor and precedes sign-in | A refused attempt by a second account |
 | AC3 | Static: an explicit ref check precedes sign-in | The environment's branch rule |
 | AC4, AC5 | Static: validate, what-if, and summary precede apply; apply runs unless a manual start chose `preview` | A real preview and a failing-validation run |
@@ -166,8 +166,8 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 - Baseline: `bash .github/scripts/check-baseline.sh`, which lints `main.bicep` and `deploy.bicep` and runs every test file.
 - Tests: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs infra/scripts/*.test.mjs`.
 - Compile check without writing a file: `az bicep build --file infra/deploy.bicep --stdout`.
-- Mutation checks, run by hand on a copy of the repository files on 2026-11-29 (the script is not committed): adding a `pull_request` trigger, replacing a pinned action with a tag, adding `continue-on-error`, weakening the owner comparison, adding an extra permission, putting a secret into a shell command, and removing the apply gate each made `infra/deploy.test.mjs` fail.
-  The verifier repeated six similar mutations (including `vars.` and removing the `environment:` line) and saw each caught.
+- Mutation check: `node infra/scripts/mutate-workflow.mjs` breaks a copy of `deploy.yml` in 19 known ways (extra triggers, widened paths or branches, unpinned action, `continue-on-error`, weakened or skippable guards, extra permission, secret in a shell command, removed or inverted apply gate, a cloud command before sign-in, a cancelling or shared concurrency group) and fails if `infra/deploy.test.mjs` still passes.
+  It changes nothing in the repository, is not part of the baseline check, and caught all 19 on 2026-11-29.
 - Final review: run the `verifier` agent in a fresh session on `specs/002-azure-deployment-pipeline`.
 
 ## Verifier findings and resolutions
@@ -197,4 +197,19 @@ Unproven until a real run: AC1 (a real merge), AC2, AC3, AC4 and AC5 (live), AC6
 
 The owner then asked for no manual start, and the spec was amended (commit `0de5838`) so that a merge to the default branch deploys.
 The verifier report above covers the manual-only version.
-The trigger, the apply condition, the setup guide, and the tests changed afterwards (fourteen hand-run mutations, six of them of the trigger, all caught), so a second verifier run on this branch is needed before the pull request is opened.
+The trigger, the apply condition, the setup guide, and the tests changed afterwards (see the second verification below), so a second verifier run on this branch was made before the pull request was opened.
+
+## Second verification (commit a72155a)
+
+The verifier found no failing criterion and the same unproven set as before, plus AC1 and AC22 live. It confirmed that no pull request, fork, schedule, or tag event can reach sign-in, that the path list is complete and not too wide, and that a push leaves `inputs` empty so the apply runs.
+
+| Finding | Resolution |
+| --- | --- |
+| Medium: a preview shared the concurrency group with applies, and GitHub replaces a pending run in a group even when cancelling is off, so a preview could knock out a pending merge-triggered apply | Previews have their own group (`deploy-preview`); every run that can change the cloud shares `deploy`. A test pins the group and the mutation script covers it. |
+| Low: `SETUP.md` still called the manual start the gate | Reworded: the owner's merge is the gate. |
+| Low: the guard-step tests passed if a guard got an `if:`, and the push test passed with a `tags:` key | Both are tested, and the mutation script covers them. |
+| Low: re-running an old run redeploys that run's older commit, which can undo a newer change | `SETUP.md` tells the owner to start a new run from `main` instead of re-running. Not enforced by the workflow: a check against the latest commit would also block a queued run whose later commits touched only documents. Left as a known limit. |
+| Info: a JSON parse error message could quote part of the what-if file | The summarizer prints a fixed message for a parse error. |
+| The mutation counts in the plan could not be reproduced | The mutation script is committed and the plan cites it. |
+
+Still unproven until real runs: the same list as above, plus the behavior of a real merge, queueing under a real concurrency group, and `azure/login` with empty inputs.
