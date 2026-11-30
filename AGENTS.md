@@ -23,10 +23,11 @@
 ## Commands
 
 - Install: `Not configured` (no dependencies; tests use the Node.js built-in runner).
-- Test: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs` (must pass before any task is done; if unavailable, document the alternative verification).
-- Lint: `az bicep lint --file infra/main.bicep` (requires the Azure CLI with Bicep).
+- Test: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs infra/scripts/*.test.mjs` (must pass before any task is done; if unavailable, document the alternative verification).
+- Lint: `az bicep lint --file infra/main.bicep` and `az bicep lint --file infra/deploy.bicep` (requires the Azure CLI with Bicep).
 - Build: `Not configured` (no build artifact; lint compiles the templates).
 - Single test: `node --test infra/infra.test.mjs`.
+- Workflow mutation check: `node infra/scripts/mutate-workflow.mjs` (run after editing `deploy.yml` or `infra/deploy.test.mjs`; it must report that every mutation was caught).
 - Type check: `Not configured` (no typed source code).
 - Format check: `Not configured` (no formatter selected).
 - Format files: `Not configured` (no formatter selected).
@@ -91,7 +92,7 @@
 ## Testing rules
 
 - Test framework: Node.js built-in test runner (`node:test`).
-- Unit test location: `infra/infra.test.mjs` for the infrastructure definitions and `.claude/hooks/*.test.mjs` for the agent guards.
+- Unit test location: `infra/infra.test.mjs` and `infra/deploy.test.mjs` for the infrastructure definitions and the deployment workflow, `infra/scripts/*.test.mjs` for the deployment scripts, and `.claude/hooks/*.test.mjs` for the agent guards.
 - Integration test location: Not configured - nothing is deployed yet.
 - Use the narrowest useful test while developing.
 - Run the broader relevant suite before reporting completion.
@@ -106,11 +107,11 @@
 
 ## Build and quality checks
 
-- Linter: Bicep linter through `az bicep lint --file infra/main.bicep`.
+- Linter: Bicep linter through `az bicep lint --file infra/main.bicep` and `az bicep lint --file infra/deploy.bicep`.
 - Formatter: Not configured - no formatter selected.
 - Type checker: Not configured - no typed source code.
 - Build system: Not configured - no build artifact; Bicep compiles during lint.
-- Required CI workflow: `.github/workflows/ci.yml`.
+- Required CI workflow: `.github/workflows/ci.yml`. The `Deploy` workflow (`.github/workflows/deploy.yml`) is owner-only, not a required check, and deploys when a change to the deployment inputs is merged to the default branch (or is started by hand); no agent runs it or the commands in `infra/SETUP.md`, and a change that touches a deployment input needs the owner's explicit approval before it is merged.
 - Required CI status check: `repository-baseline`.
 - Run formatting checks without rewriting unrelated files.
 - Fix new warnings introduced by the change.
@@ -121,10 +122,10 @@
 ## Repository layout
 
 - Application entrypoint: `infra/main.bicep`.
-- Main source directory: `infra/`, with one module per concern in `infra/modules/`.
+- Main source directory: `infra/`, with one module per concern in `infra/modules/`, the subscription-scope wrapper `infra/deploy.bicep`, and the deployment scripts in `infra/scripts/`.
 - Test directory: `infra/` and `.claude/hooks/`, next to the code they check.
 - Configuration directory: `.claude/` for agent skills, agents, hooks and settings; `infra/main.bicepparam` for non-secret deployment parameters.
-- Documentation directory: `specs/` for specifications and plans; `infra/COST.md` for cost review.
+- Documentation directory: `specs/` for specifications and plans; `infra/COST.md` for cost review; `infra/SETUP.md` for the owner's one-time deployment setup.
 - Keep code in the directory that owns its behavior.
 - Avoid introducing a second location for an existing responsibility.
 - Keep private implementation details out of public interfaces.

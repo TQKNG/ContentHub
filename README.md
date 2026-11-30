@@ -16,7 +16,8 @@ The environment has a Directus container, an Azure SQL database behind a private
 Monitoring runs through Log Analytics with 30-day retention.
 
 Nothing is deployed yet.
-The cost estimate in [infra/COST.md](infra/COST.md) is not reviewed, and the deployment workflow does not exist.
+The cost estimate in [infra/COST.md](infra/COST.md) is not reviewed.
+An owner-only `Deploy` workflow deploys when a change to the infrastructure definitions is merged to `main`, but it has never run; the owner prepares Azure and GitHub once with [infra/SETUP.md](infra/SETUP.md) before such a merge.
 The accepted specification is [specs/001-azure-infrastructure-baseline/spec.md](specs/001-azure-infrastructure-baseline/spec.md).
 
 ## Quick Start
@@ -60,20 +61,33 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
 │       ├── protect-paths.mjs
 │       └── protect-paths.test.mjs
 ├── specs/
-│   └── 001-azure-infrastructure-baseline/
+│   ├── 001-azure-infrastructure-baseline/
+│   │   ├── spec.md
+│   │   └── plan.md
+│   └── 002-azure-deployment-pipeline/
 │       ├── spec.md
 │       └── plan.md
 ├── infra/
 │   ├── main.bicep
 │   ├── main.bicepparam
+│   ├── deploy.bicep
+│   ├── deploy.bicepparam
 │   ├── COST.md
+│   ├── SETUP.md
 │   ├── infra.test.mjs
-│   └── modules/
-│       ├── app.bicep
-│       ├── database.bicep
-│       ├── monitoring.bicep
-│       ├── network.bicep
-│       └── storage.bicep
+│   ├── deploy.test.mjs
+│   ├── modules/
+│   │   ├── app.bicep
+│   │   ├── database.bicep
+│   │   ├── monitoring.bicep
+│   │   ├── network.bicep
+│   │   └── storage.bicep
+│   └── scripts/
+│       ├── check-service.mjs
+│       ├── check-service.test.mjs
+│       ├── mutate-workflow.mjs
+│       ├── summarize-whatif.mjs
+│       └── summarize-whatif.test.mjs
 └── .github/
     ├── .release-please-manifest.json
     ├── RELEASING.md
@@ -87,6 +101,7 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
     │   └── check-baseline.sh
     └── workflows/
         ├── ci.yml
+        ├── deploy.yml
         └── release.yml
 ```
 
