@@ -40,7 +40,7 @@ Constraints that shape the design:
 | `infra/scripts/check-service.mjs` | Requests the root path of the service address, accepts 2xx or 3xx without following redirects, and retries until a deadline. |
 | `.github/workflows/deploy.yml` | The only workflow with cloud access. |
 | `infra/SETUP.md` | The reviewable one-time owner steps and checklist. |
-| `infra/deploy.test.mjs`, `infra/scripts/*.test.mjs` | Static and fixture tests. The test glob in `check-baseline.sh` and `AGENTS.md` widens to `infra/**/*.test.mjs`. |
+| `infra/deploy.test.mjs`, `infra/scripts/*.test.mjs` | Static and fixture tests. The test command in `check-baseline.sh` and `AGENTS.md` gains `infra/scripts/*.test.mjs`; the shell does not expand `**` recursively, so the glob is listed explicitly. |
 | `.github/scripts/check-baseline.sh` | Also lints `infra/deploy.bicep`. |
 | `.claude/hooks/block-azure-az.mjs` and its test | Allows `az bicep build-params --stdout` so parameter files can be checked offline. |
 | `AGENTS.md`, `README.md` | Commands, layout, and the tree entries. |
@@ -90,7 +90,8 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
 0. Done: rename the unpushed branch to `feat/azure-deployment-pipeline`.
 1. Spike, offline only: compile a subscription-scope wrapper with the Bicep linter and `build --stdout`, and check that `deploy.bicepparam` builds with placeholder environment variables.
    Environment-variable parameters are documented, so the generated-file fallback is used only if the build fails.
-   Record the result in this plan.
+   Result on 2026-11-29: `az bicep lint --file infra/deploy.bicep` reports nothing, and `az bicep build-params --stdout` (Bicep 0.49.2) builds `deploy.bicepparam` with placeholder variables and resolves all ten parameters. The fallback is not needed.
+   The build output echoes the variable values, so it is run only with placeholders and never in the workflow.
 2. Done: extend the guard hook allow-list and its tests.
    `az bicep build-params --stdout` is allowed, optionally prefixed by the four known deployment variable names with plain placeholder values; writing a file or any other prefix is still denied.
 3. Write `deploy.bicep` and `deploy.bicepparam`; add the lint to `check-baseline.sh`.
@@ -115,6 +116,9 @@ The identity follows the same pattern, `id-<owner>-<purpose>-<environment>-deplo
   AC21's static check guarantees the template, not the role.
 - **Root path returns a redirect**, which the check accepts.
   If a healthy service ever returns 4xx at the root, switch to its ping path.
+- **Local Node is older than CI.** This computer runs Node 16.20.2, which has no global `fetch`, so `check-service.mjs` uses the built-in `http` and `https` modules and the tests pass on both Node 16 and the runner's newer version.
+  The Node 16 runner reports results per file, so the mutation checks below were run to confirm the tests can fail.
+- **Pinned versions.** `actions/checkout` v7.0.1 (`3d3c42e…`, 2026-07-17) and `azure/login` v3.1.0 (`a641126…`, 2026-09-10) were resolved from the GitHub API on 2026-11-29, and their `action.yml` files confirm the inputs used.
 - **Pinning covers only the new workflow.**
   `ci.yml` and `release.yml` keep their tags until a separate change.
 - **Unproven until a real run:** AC2 (a second account), AC3, AC6, AC7, AC20, and the spec 001 items (Directus on Azure SQL, license activation, and reachability through the private endpoint).
