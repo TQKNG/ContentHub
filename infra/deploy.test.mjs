@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 const infraDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(infraDir, "..");
 const workflowsDir = join(rootDir, ".github", "workflows");
-const SECRET_NAMES = ["SQL_ADMIN_PASSWORD", "DIRECTUS_KEY", "DIRECTUS_SECRET", "LICENSE_KEY"];
-const SECRET_PARAMS = { sqlAdminPassword: "SQL_ADMIN_PASSWORD", directusKey: "DIRECTUS_KEY", directusSecret: "DIRECTUS_SECRET", licenseKey: "LICENSE_KEY" };
+const SECRET_NAMES = ["SQL_ADMIN_PASSWORD", "DIRECTUS_KEY", "DIRECTUS_SECRET", "LICENSE_KEY", "MICROSOFT_CLIENT_SECRET"];
+const SECRET_PARAMS = { sqlAdminPassword: "SQL_ADMIN_PASSWORD", directusKey: "DIRECTUS_KEY", directusSecret: "DIRECTUS_SECRET", licenseKey: "LICENSE_KEY", microsoftClientSecret: "MICROSOFT_CLIENT_SECRET" };
 
 function read(...parts) {
   return readFileSync(join(...parts), "utf8");
@@ -246,7 +246,7 @@ test("the parameter file repeats no non-secret value differently from main.bicep
       assert.equal(deploy[name], value, `${name} differs between the parameter files`);
     }
   }
-  for (const name of ["location", "owner", "environmentName", "purpose", "directusVersion", "sqlAdminLogin"]) {
+  for (const name of ["location", "owner", "environmentName", "purpose", "directusVersion", "sqlAdminLogin", "microsoftTenantId", "microsoftClientId"]) {
     assert.equal(deploy[name], main[name], `${name} is missing or differs`);
   }
   assert.ok(!/latest/i.test(deployParams), "floating version found");

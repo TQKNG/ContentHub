@@ -17,6 +17,10 @@ param directusKey string
 param directusSecret string
 @secure()
 param licenseKey string
+param microsoftTenantId string
+param microsoftClientId string
+@secure()
+param microsoftClientSecret string
 
 var tags = {
   owner: owner
@@ -44,6 +48,9 @@ module main 'main.bicep' = {
     directusKey: directusKey
     directusSecret: directusSecret
     licenseKey: licenseKey
+    microsoftTenantId: microsoftTenantId
+    microsoftClientId: microsoftClientId
+    microsoftClientSecret: microsoftClientSecret
   }
 }
 

@@ -16,6 +16,10 @@ param directusKey string
 param directusSecret string
 @secure()
 param licenseKey string
+param microsoftTenantId string
+param microsoftClientId string
+@secure()
+param microsoftClientSecret string
 
 var appName = '${namePrefix}-directus'
 
@@ -87,6 +91,10 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
           name: 'license-key'
           value: licenseKey
         }
+        {
+          name: 'microsoft-client-secret'
+          value: microsoftClientSecret
+        }
       ]
     }
     template: {
@@ -119,6 +127,15 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'KEY', secretRef: 'directus-key' }
             { name: 'SECRET', secretRef: 'directus-secret' }
             { name: 'LICENSE_KEY', secretRef: 'license-key' }
+            // Microsoft sign-in: the tenant-specific issuer admits one tenant, users are matched by email and never created, and the local login stays on.
+            { name: 'AUTH_PROVIDERS', value: 'microsoft' }
+            { name: 'AUTH_MICROSOFT_DRIVER', value: 'openid' }
+            { name: 'AUTH_MICROSOFT_CLIENT_ID', value: microsoftClientId }
+            { name: 'AUTH_MICROSOFT_CLIENT_SECRET', secretRef: 'microsoft-client-secret' }
+            { name: 'AUTH_MICROSOFT_ISSUER_URL', value: '${environment().authentication.loginEndpoint}${microsoftTenantId}/v2.0/.well-known/openid-configuration' }
+            { name: 'AUTH_MICROSOFT_SCOPE', value: 'openid profile email' }
+            { name: 'AUTH_MICROSOFT_IDENTIFIER_KEY', value: 'email' }
+            { name: 'AUTH_MICROSOFT_ALLOW_PUBLIC_REGISTRATION', value: 'false' }
           ]
           // TCP probes: Directus 12.7.0 answers GET /server/health with 403 without a token, so an HTTP probe on it restarts a healthy container.
           probes: [

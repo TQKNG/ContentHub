@@ -69,6 +69,7 @@ jobs:
           DIRECTUS_KEY: ${{ secrets.DIRECTUS_KEY }}
           DIRECTUS_SECRET: ${{ secrets.DIRECTUS_SECRET }}
           LICENSE_KEY: ${{ secrets.LICENSE_KEY }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
         run: az deployment sub validate --location canadaeast --parameters infra/deploy.bicepparam --output none
       - name: Preview the changes
         env:
@@ -76,6 +77,7 @@ jobs:
           DIRECTUS_KEY: ${{ secrets.DIRECTUS_KEY }}
           DIRECTUS_SECRET: ${{ secrets.DIRECTUS_SECRET }}
           LICENSE_KEY: ${{ secrets.LICENSE_KEY }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
         run: |
           az deployment sub what-if --location canadaeast --parameters infra/deploy.bicepparam --no-pretty-print > "$RUNNER_TEMP/whatif.json"
           node infra/scripts/summarize-whatif.mjs "$RUNNER_TEMP/whatif.json" >> "$GITHUB_STEP_SUMMARY"
@@ -87,6 +89,7 @@ jobs:
           DIRECTUS_KEY: ${{ secrets.DIRECTUS_KEY }}
           DIRECTUS_SECRET: ${{ secrets.DIRECTUS_SECRET }}
           LICENSE_KEY: ${{ secrets.LICENSE_KEY }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
         run: |
           hostname=$(az deployment sub create --name "contenthub-nonprod-$GITHUB_RUN_ID" --location canadaeast --parameters infra/deploy.bicepparam --query properties.outputs.serviceHostname.value --output tsv)
           case "$hostname" in

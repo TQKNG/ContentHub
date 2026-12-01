@@ -64,7 +64,10 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
 │   ├── 001-azure-infrastructure-baseline/
 │   │   ├── spec.md
 │   │   └── plan.md
-│   └── 002-azure-deployment-pipeline/
+│   ├── 002-azure-deployment-pipeline/
+│   │   ├── spec.md
+│   │   └── plan.md
+│   └── 003-microsoft-single-sign-on/
 │       ├── spec.md
 │       └── plan.md
 ├── infra/
