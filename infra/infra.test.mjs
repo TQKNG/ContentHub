@@ -156,3 +156,22 @@ test("spec 003: the tenant and client identifiers are non-secret GUIDs kept in t
     assert.match(params, new RegExp(`^param ${name} = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$`, "m"), `${name} must be a GUID`);
   }
 });
+
+test("spec 004: the custom domain is declared with a managed certificate, bound by SNI, and PUBLIC_URL follows it", () => {
+  const app = sources["modules/app.bicep"];
+  assert.match(app, /@allowed\(\[\n\s+'Disabled'\n\s+'SniEnabled'\n\]\)\nparam customDomainBinding string/);
+  assert.match(app, /^param customDomain string$/m);
+  assert.match(app, /resource managedCertificate 'Microsoft\.App\/managedEnvironments\/managedCertificates@[\d-]+' = if \(customDomainBinding == 'SniEnabled'\) \{/);
+  assert.match(app, /parent: containerEnvironment/);
+  assert.match(app, /subjectName: customDomain\n\s+domainControlValidation: 'CNAME'/);
+  assert.match(app, /customDomains: \[\n\s+\{\n\s+name: customDomain\n\s+bindingType: customDomainBinding\n\s+certificateId: customDomainBinding == 'SniEnabled' \? managedCertificate\.id : null/);
+  assert.match(app, /\{ name: 'PUBLIC_URL', value: 'https:\/\/\$\{customDomain\}' \}/);
+  assert.ok(!/defaultDomain/.test(app.slice(app.indexOf("env: ["))), "PUBLIC_URL must not use the generated domain");
+  assert.match(app, /^output serviceHostname string = customDomain$/m);
+});
+
+test("spec 004: the domain settings are non-secret literals in the parameter file, not secrets or certificate values", () => {
+  assert.match(params, /^param customDomain = 'cms\.khanhng\.com'$/m);
+  assert.match(params, /^param customDomainBinding = '(?:Disabled|SniEnabled)'$/m);
+  assert.ok(!/BEGIN [A-Z ]*CERTIFICATE|pfx|thumbprint/i.test(allBicep + params), "a certificate value is in the definitions");
+});

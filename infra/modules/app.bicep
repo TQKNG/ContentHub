@@ -20,6 +20,13 @@ param microsoftTenantId string
 param microsoftClientId string
 @secure()
 param microsoftClientSecret string
+param customDomain string
+// Disabled adds the hostname only; SniEnabled also creates the managed certificate and binds it. A new environment needs Disabled first, because the certificate is validated against a hostname already on the app.
+@allowed([
+  'Disabled'
+  'SniEnabled'
+])
+param customDomainBinding string
 
 var appName = '${namePrefix}-directus'
 
@@ -56,6 +63,17 @@ resource containerEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
+resource managedCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (customDomainBinding == 'SniEnabled') {
+  parent: containerEnvironment
+  name: replace(customDomain, '.', '-')
+  location: location
+  tags: tags
+  properties: {
+    subjectName: customDomain
+    domainControlValidation: 'CNAME'
+  }
+}
+
 resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
   name: appName
   location: location
@@ -69,6 +87,13 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
         targetPort: 8055
         transport: 'auto'
         allowInsecure: false
+        customDomains: [
+          {
+            name: customDomain
+            bindingType: customDomainBinding
+            certificateId: customDomainBinding == 'SniEnabled' ? managedCertificate.id : null
+          }
+        ]
       }
       secrets: [
         {
@@ -109,7 +134,7 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
           env: [
             { name: 'HOST', value: '0.0.0.0' }
             { name: 'PORT', value: '8055' }
-            { name: 'PUBLIC_URL', value: 'https://${appName}.${containerEnvironment.properties.defaultDomain}' }
+            { name: 'PUBLIC_URL', value: 'https://${customDomain}' }
             { name: 'DB_CLIENT', value: 'mssql' }
             { name: 'DB_HOST', value: sqlServerFqdn }
             { name: 'DB_PORT', value: '1433' }
@@ -165,4 +190,4 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
   }
 }
 
-output serviceHostname string = directusApp.properties.configuration.ingress.fqdn
+output serviceHostname string = customDomain
