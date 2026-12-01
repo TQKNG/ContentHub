@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/TQKNG/ContentHub/compare/v0.3.0...v0.4.0) (2026-12-01)
+
+
+### Features
+
+* add Microsoft single sign-on to Directus ([#11](https://github.com/TQKNG/ContentHub/issues/11)) ([9526a97](https://github.com/TQKNG/ContentHub/commit/9526a97f4cb2324ff0034c882c0cc048475d8611))
+* serve Directus at cms.khanhng.com with a managed certificate ([#14](https://github.com/TQKNG/ContentHub/issues/14)) ([35d855a](https://github.com/TQKNG/ContentHub/commit/35d855ac952cf5f841c1bc9f87e89c7802ac5ff5))
+
 ## [0.3.0](https://github.com/TQKNG/ContentHub/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
