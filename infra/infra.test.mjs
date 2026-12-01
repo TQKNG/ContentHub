@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const infraDir = dirname(fileURLToPath(import.meta.url));
 const modulesDir = join(infraDir, "modules");
-const SECRET_PARAMS = ["sqlAdminPassword", "directusKey", "directusSecret", "licenseKey"];
+const SECRET_PARAMS = ["sqlAdminPassword", "directusKey", "directusSecret", "licenseKey", "microsoftClientSecret"];
 
 function read(path) {
   return readFileSync(path, "utf8");
@@ -133,4 +133,26 @@ test("AC15: log retention is 30 days", () => {
 test("AC16: a cost estimate document exists", () => {
   const cost = read(join(infraDir, "COST.md"));
   assert.match(cost, /Canada East/);
+});
+
+test("spec 003: Microsoft sign-in is a tenant-only provider that matches existing users and keeps local login", () => {
+  const app = sources["modules/app.bicep"];
+  const env = (name) => app.match(new RegExp(`\\{ name: '${name}', (?:value|secretRef): (.+?) \\}\\n`))?.[1];
+  assert.equal(env("AUTH_PROVIDERS"), "'microsoft'");
+  assert.equal(env("AUTH_MICROSOFT_DRIVER"), "'openid'");
+  assert.equal(env("AUTH_MICROSOFT_CLIENT_ID"), "microsoftClientId");
+  assert.equal(env("AUTH_MICROSOFT_CLIENT_SECRET"), "'microsoft-client-secret'");
+  assert.equal(env("AUTH_MICROSOFT_ISSUER_URL"), "'${environment().authentication.loginEndpoint}${microsoftTenantId}/v2.0/.well-known/openid-configuration'");
+  assert.equal(env("AUTH_MICROSOFT_IDENTIFIER_KEY"), "'email'");
+  assert.equal(env("AUTH_MICROSOFT_ALLOW_PUBLIC_REGISTRATION"), "'false'");
+  assert.match(app, /name: 'microsoft-client-secret'\n\s+value: microsoftClientSecret/);
+  for (const forbidden of [/AUTH_MICROSOFT_DEFAULT_ROLE_ID/, /AUTH_DISABLE_DEFAULT/, /common|organizations|consumers/]) {
+    assert.ok(!forbidden.test(app), `${forbidden} must not appear in the app definition`);
+  }
+});
+
+test("spec 003: the tenant and client identifiers are non-secret GUIDs kept in the parameter file", () => {
+  for (const name of ["microsoftTenantId", "microsoftClientId"]) {
+    assert.match(params, new RegExp(`^param ${name} = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'$`, "m"), `${name} must be a GUID`);
+  }
 });

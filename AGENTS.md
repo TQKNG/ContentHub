@@ -168,7 +168,7 @@
 
 - API contract location: Not configured - Directus provides the API; this repository defines none.
 - Route or command conventions: Not configured - no routes or commands are defined here.
-- Authentication model: Not configured - Directus manages users; no setup exists here yet.
+- Authentication model: Directus keeps its local email and password login; Microsoft sign-in (OpenID, one tenant, users matched by email, none created, no role granted) is specified in `specs/003-microsoft-single-sign-on/spec.md`.
 - Authorization model: Not configured - Directus roles and permissions are not defined here yet.
 - Error response format: Not configured - this repository defines no API.
 - Versioning policy: Not configured - releases use Conventional Commits through release-please.

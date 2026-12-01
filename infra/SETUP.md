@@ -106,9 +106,36 @@ printf '%sAa1' "$(openssl rand -base64 24 | tr -d '/+=')" | gh secret set SQL_AD
 gh secret set LICENSE_KEY --env "$ENVIRONMENT"
 ```
 
-The last command prompts for the license key you obtained from Directus; paste it at the prompt.
+`MICROSOFT_CLIENT_SECRET` is set in step 6b.
+The last command above prompts for the license key you obtained from Directus; paste it at the prompt.
 The database password gets a fixed suffix so it always contains upper case, lower case, and a digit.
 Confirm the names without showing values: `gh secret list --env "$ENVIRONMENT"`.
+
+## 6b. Set up Microsoft sign-in
+
+Do this before you merge the change that adds Microsoft sign-in, because that merge deploys it.
+It lets people from your own Microsoft tenant sign in to Directus; email and password sign-in stays available.
+Only users that already exist in Directus, with the same email address, can sign in this way; nobody is created by signing in and no role is granted.
+
+Create a single-tenant app registration.
+Its return address is the public address of the service plus `/auth/login/microsoft/callback`; read the address from the last successful deployment's run summary.
+
+```sh
+SERVICE_HOST=<service address from the run summary, without https://>
+MS_APP_ID=$(az ad app create --display-name "contenthub-directus-${ENVIRONMENT}" --sign-in-audience AzureADMyOrg --web-redirect-uris "https://${SERVICE_HOST}/auth/login/microsoft/callback" --query appId --output tsv)
+az ad app credential reset --id "$MS_APP_ID" --display-name directus --years 1 --query password --output tsv | gh secret set MICROSOFT_CLIENT_SECRET --env "$ENVIRONMENT"
+echo "$TENANT_ID $MS_APP_ID"
+```
+
+The secret goes straight into GitHub and is never printed.
+Write the printed tenant and application identifiers into `microsoftTenantId` and `microsoftClientId` in both `infra/main.bicepparam` and `infra/deploy.bicepparam`; they are not secret.
+Until they are set, the committed all-zero values leave Microsoft sign-in unable to work, while email and password sign-in is unaffected.
+If the registration does not send the `email` claim, add the optional claim `email` to the ID token in the Entra portal.
+
+- The return address changes if the environment is recreated; register the new one then.
+- A person is matched by email address, so a changed email must be updated in their Directus user before they can sign in again.
+- To rotate the secret, create a new one with `az ad app credential reset`, set `MICROSOFT_CLIENT_SECRET` again, and start `Deploy` with mode `apply`; the secret expires after one year.
+- If `MICROSOFT_CLIENT_SECRET` is missing, the run fails when it reads the parameters and changes nothing.
 
 ## 7. Confirm that only you can change settings
 
