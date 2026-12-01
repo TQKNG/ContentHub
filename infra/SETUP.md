@@ -137,6 +137,38 @@ If the registration does not send the `email` claim, add the optional claim `ema
 - To rotate the secret, create a new one with `az ad app credential reset`, set `MICROSOFT_CLIENT_SECRET` again, and start `Deploy` with mode `apply`; the secret expires after one year.
 - If `MICROSOFT_CLIENT_SECRET` is missing, the run fails when it reads the parameters and changes nothing.
 
+## 6c. Prepare the custom domain
+
+Do this before you merge the change that adds the custom domain `cms.khanhng.com`, because that merge deploys it and changes `PUBLIC_URL`.
+The DNS records stay with you in Cloudflare; the deployment never creates them.
+
+1. Confirm the two records exist, with the Cloudflare proxy off (DNS only, grey cloud).
+   The CNAME target is the plain address, with no quotes and no extra text.
+
+   | Type | Name | Content |
+   | --- | --- | --- |
+   | CNAME | `cms` | `contenthub-directus.<environment domain>.canadaeast.azurecontainerapps.io` |
+   | TXT | `asuid.cms` | the app's domain verification code |
+
+   ```sh
+   dig CNAME cms.khanhng.com +short
+   dig TXT asuid.cms.khanhng.com +short
+   ```
+
+2. Add the Microsoft return address `https://cms.khanhng.com/auth/login/microsoft/callback` to the app registration from step 6b (Authentication > Web).
+   Keep the old return address until the new one works.
+3. Look up the name of the certificate that already exists for `cms.khanhng.com` in the portal (the environment's managed certificates).
+   The definition names its certificate `cms-khanhng-com`; if the portal-made one has a different name or the deployment refuses the duplicate, remove the portal-made binding and certificate first so the deployment recreates them.
+   Use `managedCertificates` in the failure message to find the resource.
+4. A new environment needs two merges: set `customDomainBinding` to `Disabled` in both parameter files and merge, wait for the hostname to attach, then set it to `SniEnabled` and merge again.
+   The live environment already has the hostname, so it stays at `SniEnabled`.
+5. Merge. The run changes `PUBLIC_URL`, so the Directus license shows a mismatch until the next step.
+6. Restart the app with `LICENSE_KEY` still set, then open Settings > License and confirm the plan is active for the new address.
+   The key is set by environment variable, so it can't be changed in the Studio, and the old activation stays counted against the limit of five.
+7. Test sign-in at `https://cms.khanhng.com/admin`: an existing user signs in, an unknown account is refused, and email and password still works.
+
+If the deployment fails because the DNS records are missing or wrong, it changes nothing; fix the records and start `Deploy` by hand from `main` with mode `apply`.
+
 ## 7. Confirm that only you can change settings
 
 ```sh

@@ -23,6 +23,12 @@ param microsoftTenantId string
 param microsoftClientId string
 @secure()
 param microsoftClientSecret string
+param customDomain string
+@allowed([
+  'Disabled'
+  'SniEnabled'
+])
+param customDomainBinding string
 
 var tags = {
   owner: owner
@@ -92,6 +98,8 @@ module app 'modules/app.bicep' = {
     microsoftTenantId: microsoftTenantId
     microsoftClientId: microsoftClientId
     microsoftClientSecret: microsoftClientSecret
+    customDomain: customDomain
+    customDomainBinding: customDomainBinding
   }
 }
 

@@ -246,7 +246,7 @@ test("the parameter file repeats no non-secret value differently from main.bicep
       assert.equal(deploy[name], value, `${name} differs between the parameter files`);
     }
   }
-  for (const name of ["location", "owner", "environmentName", "purpose", "directusVersion", "sqlAdminLogin", "microsoftTenantId", "microsoftClientId"]) {
+  for (const name of ["location", "owner", "environmentName", "purpose", "directusVersion", "sqlAdminLogin", "microsoftTenantId", "microsoftClientId", "customDomain", "customDomainBinding"]) {
     assert.equal(deploy[name], main[name], `${name} is missing or differs`);
   }
   assert.ok(!/latest/i.test(deployParams), "floating version found");
@@ -302,4 +302,16 @@ test("AC19: the setup steps cover the identity, trust, role, environment, settin
     assert.ok(setup.includes(expected), `SETUP.md does not mention ${expected}`);
   }
   assert.ok(!/BEGIN [A-Z ]*PRIVATE KEY|password\s*[:=]\s*['"][^'"\s]+['"]/i.test(setup), "SETUP.md holds a secret-looking value");
+});
+
+test("spec 004: the setup steps cover the DNS records, return address, certificate name, license re-link, and their order", () => {
+  const setup = read(infraDir, "SETUP.md");
+  const section = setup.slice(setup.indexOf("## 6c."), setup.indexOf("## 7."));
+  assert.ok(section.length > 0, "SETUP.md has no step 6c");
+  for (const expected of ["cms.khanhng.com", "asuid.cms", "CNAME", "DNS only", "/auth/login/microsoft/callback", "managedCertificates", "customDomainBinding", "Settings > License", "LICENSE_KEY"]) {
+    assert.ok(section.includes(expected), `step 6c does not mention ${expected}`);
+  }
+  const order = ["asuid.cms", "/auth/login/microsoft/callback", "managedCertificates", "Merge", "Settings > License"].map((text) => section.indexOf(text));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "step 6c is out of order");
+  assert.ok(!/BEGIN [A-Z ]*PRIVATE KEY|password\s*[:=]\s*['"][^'"\s]+['"]/i.test(section), "step 6c holds a secret-looking value");
 });
