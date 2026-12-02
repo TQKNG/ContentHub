@@ -15,6 +15,10 @@ It uses Bicep to describe one non-production environment on Azure Container Apps
 The environment has a Directus container, an Azure SQL database behind a private endpoint, and private blob storage.
 Monitoring runs through Log Analytics with 30-day retention.
 
+The repository also holds the content structure and access rules of the service in `directus/`.
+One instance serves several applications, and each reads only its own published content.
+Merging them changes nothing on the live instance; the owner applies them as described in [directus/SETUP.md](directus/SETUP.md).
+
 Nothing is deployed yet.
 The cost estimate in [infra/COST.md](infra/COST.md) is not reviewed.
 An owner-only `Deploy` workflow deploys when a change to the infrastructure definitions is merged to `main`, but it has never run; the owner prepares Azure and GitHub once with [infra/SETUP.md](infra/SETUP.md) before such a merge.
@@ -32,7 +36,7 @@ cd ContentHub
 bash .github/scripts/check-baseline.sh
 ```
 
-The check scans for unresolved placeholders, runs the tests, and lints `infra/main.bicep`.
+The check scans for unresolved placeholders, runs the tests, and lints the Bicep templates.
 
 ## Project Structure
 
@@ -67,9 +71,40 @@ The check scans for unresolved placeholders, runs the tests, and lints `infra/ma
 │   ├── 002-azure-deployment-pipeline/
 │   │   ├── spec.md
 │   │   └── plan.md
-│   └── 003-microsoft-single-sign-on/
+│   ├── 003-microsoft-single-sign-on/
+│   │   ├── spec.md
+│   │   └── plan.md
+│   ├── 004-custom-domain/
+│   │   ├── spec.md
+│   │   └── plan.md
+│   └── 005-content-model-and-access/
 │       ├── spec.md
 │       └── plan.md
+├── directus/
+│   ├── SETUP.md
+│   ├── schema.json
+│   ├── access.json
+│   ├── apps.json
+│   ├── directus.test.mjs
+│   ├── sql/
+│   │   └── unique-indexes.sql
+│   └── scripts/
+│       ├── apply.mjs
+│       ├── apply.test.mjs
+│       ├── export-schema.mjs
+│       ├── fake-directus.mjs
+│       ├── hardening.test.mjs
+│       ├── normalize.test.mjs
+│       ├── verify-live.mjs
+│       ├── verify-live.test.mjs
+│       └── lib/
+│           ├── access.mjs
+│           ├── client.mjs
+│           ├── definitions.mjs
+│           ├── diff-guard.mjs
+│           ├── normalize.mjs
+│           ├── registry.mjs
+│           └── schema.mjs
 ├── infra/
 │   ├── main.bicep
 │   ├── main.bicepparam
