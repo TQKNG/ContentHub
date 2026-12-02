@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/TQKNG/ContentHub/compare/v0.4.0...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* define the content model and access rules in the repository ([#16](https://github.com/TQKNG/ContentHub/issues/16)) ([6bddea1](https://github.com/TQKNG/ContentHub/commit/6bddea109544b113159f5638c2286fbc3ff5c27f))
+
 ## [0.4.0](https://github.com/TQKNG/ContentHub/compare/v0.3.0...v0.4.0) (2026-12-01)
 
 
