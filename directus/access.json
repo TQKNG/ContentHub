@@ -1,0 +1,616 @@
+{
+  "folders": [
+    "public",
+    "private"
+  ],
+  "policies": [
+    {
+      "name": "app-read",
+      "description": "Reads one application's published content, the profile and public files.",
+      "app_access": false,
+      "admin_access": false,
+      "permissions": [
+        {
+          "collection": "posts",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "_and": [
+              {
+                "app": {
+                  "_in": [
+                    "$CURRENT_USER.apps.apps_id"
+                  ]
+                }
+              },
+              {
+                "status": {
+                  "_eq": "published"
+                }
+              }
+            ]
+          },
+          "validation": null
+        },
+        {
+          "collection": "projects",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "_and": [
+              {
+                "app": {
+                  "_in": [
+                    "$CURRENT_USER.apps.apps_id"
+                  ]
+                }
+              },
+              {
+                "status": {
+                  "_eq": "published"
+                }
+              }
+            ]
+          },
+          "validation": null
+        },
+        {
+          "collection": "profile",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": null,
+          "validation": null
+        },
+        {
+          "collection": "directus_files",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "_or": [
+              {
+                "folder": {
+                  "_eq": "$folder:public"
+                }
+              },
+              {
+                "folder": {
+                  "parent": {
+                    "_eq": "$folder:public"
+                  }
+                }
+              },
+              {
+                "folder": {
+                  "parent": {
+                    "parent": {
+                      "_eq": "$folder:public"
+                    }
+                  }
+                }
+              },
+              {
+                "folder": {
+                  "parent": {
+                    "parent": {
+                      "parent": {
+                        "_eq": "$folder:public"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "validation": null
+        }
+      ]
+    },
+    {
+      "name": "app-preview",
+      "description": "Reads all of one application's content and files, including drafts.",
+      "app_access": false,
+      "admin_access": false,
+      "permissions": [
+        {
+          "collection": "posts",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": null
+        },
+        {
+          "collection": "projects",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": null
+        },
+        {
+          "collection": "profile",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": null,
+          "validation": null
+        },
+        {
+          "collection": "directus_files",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "_or": [
+              {
+                "app": {
+                  "_in": [
+                    "$CURRENT_USER.apps.apps_id"
+                  ]
+                }
+              },
+              {
+                "folder": {
+                  "_eq": "$folder:public"
+                }
+              },
+              {
+                "folder": {
+                  "parent": {
+                    "_eq": "$folder:public"
+                  }
+                }
+              },
+              {
+                "folder": {
+                  "parent": {
+                    "parent": {
+                      "_eq": "$folder:public"
+                    }
+                  }
+                }
+              },
+              {
+                "folder": {
+                  "parent": {
+                    "parent": {
+                      "parent": {
+                        "_eq": "$folder:public"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "validation": null
+        }
+      ]
+    },
+    {
+      "name": "app-editor",
+      "description": "Creates and changes the content and files of the assigned applications.",
+      "app_access": true,
+      "admin_access": false,
+      "permissions": [
+        {
+          "collection": "apps",
+          "action": "read",
+          "fields": [
+            "id",
+            "name",
+            "slug",
+            "public_url",
+            "preview_url",
+            "settings",
+            "status"
+          ],
+          "permissions": {
+            "id": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": null
+        },
+        {
+          "collection": "posts",
+          "action": "create",
+          "fields": [
+            "app",
+            "status",
+            "title",
+            "slug",
+            "summary",
+            "body",
+            "cover_image",
+            "cover_alt",
+            "category",
+            "tags",
+            "dev_tags",
+            "series",
+            "publication_date"
+          ],
+          "permissions": null,
+          "validation": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          }
+        },
+        {
+          "collection": "posts",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": null
+        },
+        {
+          "collection": "posts",
+          "action": "update",
+          "fields": [
+            "app",
+            "status",
+            "title",
+            "slug",
+            "summary",
+            "body",
+            "cover_image",
+            "cover_alt",
+            "category",
+            "tags",
+            "dev_tags",
+            "series",
+            "publication_date"
+          ],
+          "permissions": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          }
+        },
+        {
+          "collection": "projects",
+          "action": "create",
+          "fields": [
+            "app",
+            "status",
+            "sort",
+            "title",
+            "subtitle",
+            "slug",
+            "year",
+            "role",
+            "hero_image",
+            "body",
+            "technologies",
+            "links"
+          ],
+          "permissions": null,
+          "validation": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          }
+        },
+        {
+          "collection": "projects",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": null
+        },
+        {
+          "collection": "projects",
+          "action": "update",
+          "fields": [
+            "app",
+            "status",
+            "sort",
+            "title",
+            "subtitle",
+            "slug",
+            "year",
+            "role",
+            "hero_image",
+            "body",
+            "technologies",
+            "links"
+          ],
+          "permissions": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          },
+          "validation": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          }
+        },
+        {
+          "collection": "profile",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": null,
+          "validation": null
+        },
+        {
+          "collection": "directus_files",
+          "action": "create",
+          "fields": [
+            "storage",
+            "type",
+            "filename_download",
+            "title",
+            "description",
+            "tags",
+            "location",
+            "folder",
+            "app",
+            "focal_point_x",
+            "focal_point_y"
+          ],
+          "permissions": null,
+          "validation": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          }
+        },
+        {
+          "collection": "directus_files",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "_or": [
+              {
+                "app": {
+                  "_in": [
+                    "$CURRENT_USER.apps.apps_id"
+                  ]
+                }
+              },
+              {
+                "_and": [
+                  {
+                    "app": {
+                      "_null": true
+                    }
+                  },
+                  {
+                    "uploaded_by": {
+                      "_eq": "$CURRENT_USER"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "validation": null
+        },
+        {
+          "collection": "directus_files",
+          "action": "update",
+          "fields": [
+            "filename_download",
+            "title",
+            "description",
+            "tags",
+            "location",
+            "folder",
+            "app",
+            "focal_point_x",
+            "focal_point_y"
+          ],
+          "permissions": {
+            "_or": [
+              {
+                "app": {
+                  "_in": [
+                    "$CURRENT_USER.apps.apps_id"
+                  ]
+                }
+              },
+              {
+                "_and": [
+                  {
+                    "app": {
+                      "_null": true
+                    }
+                  },
+                  {
+                    "uploaded_by": {
+                      "_eq": "$CURRENT_USER"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "validation": {
+            "app": {
+              "_in": [
+                "$CURRENT_USER.apps.apps_id"
+              ]
+            }
+          }
+        },
+        {
+          "collection": "directus_folders",
+          "action": "read",
+          "fields": [
+            "*"
+          ],
+          "permissions": {
+            "_or": [
+              {
+                "id": {
+                  "_in": [
+                    "$folder:public",
+                    "$folder:private"
+                  ]
+                }
+              },
+              {
+                "name": {
+                  "_in": [
+                    "$CURRENT_USER.apps.apps_id.slug"
+                  ]
+                }
+              },
+              {
+                "parent": {
+                  "name": {
+                    "_in": [
+                      "$CURRENT_USER.apps.apps_id.slug"
+                    ]
+                  }
+                }
+              },
+              {
+                "parent": {
+                  "parent": {
+                    "name": {
+                      "_in": [
+                        "$CURRENT_USER.apps.apps_id.slug"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "validation": null
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "name": "Editor",
+      "description": "A person who edits the assigned applications.",
+      "policy": "app-editor"
+    },
+    {
+      "name": "Application reader",
+      "description": "An application's published-content account.",
+      "policy": "app-read"
+    },
+    {
+      "name": "Application preview",
+      "description": "An application's preview account.",
+      "policy": "app-preview"
+    }
+  ],
+  "public": [
+    {
+      "collection": "directus_files",
+      "action": "read",
+      "fields": [
+        "*"
+      ],
+      "permissions": {
+        "_or": [
+          {
+            "folder": {
+              "_eq": "$folder:public"
+            }
+          },
+          {
+            "folder": {
+              "parent": {
+                "_eq": "$folder:public"
+              }
+            }
+          },
+          {
+            "folder": {
+              "parent": {
+                "parent": {
+                  "_eq": "$folder:public"
+                }
+              }
+            }
+          },
+          {
+            "folder": {
+              "parent": {
+                "parent": {
+                  "parent": {
+                    "_eq": "$folder:public"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "validation": null
+    }
+  ]
+}

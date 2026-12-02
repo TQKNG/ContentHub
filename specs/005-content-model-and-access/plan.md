@@ -87,6 +87,38 @@ Not changed: `infra/`, workflows, secrets, the deployed environment, any hook.
 
 Merging the change needs no deployment, because nothing under `infra/` changes.
 
+## Changes made during implementation (2026-12-02)
+
+| Change | Reason |
+| --- | --- |
+| Step 3 used throwaway local instances instead of the live studio. The schema was applied to Directus 12.7.0 on PostgreSQL, exported, replayed on a second empty database and exported again with an identical result. | No live session was needed to produce the file. SQLite was rejected as a source because it reports identifier columns as text. |
+| Item rules use `$CURRENT_USER.apps.apps_id` instead of a relational filter through the many-to-many link. | Directus resolves it to the list of assigned applications, which removes the main design risk. Resolution was checked with Directus's own functions; enforcement stays unproven. |
+| The read account reads public files only, not all files of its application. The preview account reads public files and its application's files. | The specification limits the read account to public files. |
+| Read and preview accounts get no permission on the registry. | The specification does not list it, and this hides the rebuild address without field rules. |
+| The public file rule is repeated in the read and preview policies. | Directus does not apply the public policy to an account that has a role. |
+| An editor sees a file without an application only if they uploaded it, and cannot create folders. | A studio upload does not set the application, so requiring it on creation would block uploads. Folder creation cannot be limited to assigned applications without more fields. |
+| `apps.json` only creates missing applications; differences are reported and left alone. | Applying again must not overwrite data the owner changed. |
+| The Portfolio is seeded without a public or preview address. | The addresses are not recorded in this repository; the owner sets them in the studio. |
+| Service accounts use `@contenthub.example.com` addresses. | Directus refuses the `.invalid` domain. |
+| Added `scripts/fake-directus.mjs` and `scripts/normalize.test.mjs`, and changed the expected account address in `scripts/apply.test.mjs`. | The fake supports the tests; the other two record defects found against a real instance. |
+| Editors may write only named file fields, never the storage name or who uploaded a file, so they cannot replace a file's content. | Found by verification and reproduced locally: changing `filename_disk` twice on one's own file deletes other stored objects that share a name prefix. |
+| Apply warns before it adopts an existing role or `public` folder, refuses to repoint an existing relation, and reads what exists during a dry run with a pending schema change. A token with stray whitespace is trimmed or refused. | Other findings of the same verification. |
+| Added `scripts/hardening.test.mjs`. | Regression tests for those findings. |
+
+Custom access rules need a Directus license that allows them.
+The unlicensed local instance refused them with `RESOURCE_RESTRICTED`, which the apply script reports.
+
+## Checked against local instances
+
+- The schema applies to an empty instance, and a second run reports no schema changes.
+- Roles, folders, registry and accounts apply, and the second run reports no changes (rule-free permissions only).
+- Slug, status and DEV tag rules refuse bad values, and the record-keeping fields are filled in on creation.
+- The live check runs end to end and leaves record counts unchanged.
+- The public and preview file filters return the expected rows when run as ordinary queries.
+- On SQL Server 2022, tables and foreign keys written by hand from `schema.json` are accepted, and the index script runs twice and refuses all three duplicates. This is not Directus's own SQL Server output.
+
+Still unproven: Directus applying the schema on Azure SQL, enforcement of every access rule, editor uploads in the studio, storage in Azure, and AC14 and AC15.
+
 ## Verification
 
 - `node --test .claude/hooks/*.test.mjs infra/*.test.mjs infra/scripts/*.test.mjs directus/*.test.mjs directus/scripts/*.test.mjs`

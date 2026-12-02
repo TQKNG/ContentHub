@@ -2,11 +2,11 @@
 
 ## Purpose
 
-- Project summary: Infrastructure as code for a personal Directus content service on Azure Container Apps.
+- Project summary: Infrastructure as code for a personal Directus content service on Azure Container Apps, with its content structure and access rules.
 - Primary users: The repository owner; this is a single-maintainer personal project.
 - Main outcome: A reviewable, repeatable non-production environment, specified in `specs/001-azure-infrastructure-baseline/spec.md`.
 - Repository type: infrastructure.
-- Supported runtime or platform: Azure in Canada East, defined in Bicep; Directus runs from its container image. Node.js only runs local tests and agent hooks.
+- Supported runtime or platform: Azure in Canada East, defined in Bicep; Directus runs from its container image. Node.js runs local tests, agent hooks and the scripts in `directus/scripts/`.
 - Current default branch: `main`.
 
 ## Instruction precedence
@@ -23,18 +23,21 @@
 ## Commands
 
 - Install: `Not configured` (no dependencies; tests use the Node.js built-in runner).
-- Test: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs infra/scripts/*.test.mjs` (must pass before any task is done; if unavailable, document the alternative verification).
+- Test: `node --test .claude/hooks/*.test.mjs infra/*.test.mjs infra/scripts/*.test.mjs directus/*.test.mjs directus/scripts/*.test.mjs` (must pass before any task is done; if unavailable, document the alternative verification).
 - Lint: `az bicep lint --file infra/main.bicep` and `az bicep lint --file infra/deploy.bicep` (requires the Azure CLI with Bicep).
 - Build: `Not configured` (no build artifact; lint compiles the templates).
 - Single test: `node --test infra/infra.test.mjs`.
 - Workflow mutation check: `node infra/scripts/mutate-workflow.mjs` (run after editing `deploy.yml` or `infra/deploy.test.mjs`; it must report that every mutation was caught).
+- Apply the content structure and access rules: `node directus/scripts/apply.mjs` is a dry run; add `--write` to change the instance. Run either against the live instance only in a session the owner starts for that purpose.
+- Export the content structure: `node directus/scripts/export-schema.mjs` (reads an instance and rewrites `directus/schema.json`; never export from SQLite).
+- Live content check: `node directus/scripts/verify-live.mjs --write` (creates and removes temporary records; same session rule as applying).
 - Type check: `Not configured` (no typed source code).
 - Format check: `Not configured` (no formatter selected).
 - Format files: `Not configured` (no formatter selected).
 - Run locally: `Not configured` (no local Directus setup).
 - Start required services: `Not configured` (no local services).
 - Stop required services: `Not configured` (no local services).
-- Database migration: `Not configured` (Directus owns its schema; this repository has no migrations).
+- Database migration: `Not configured` (no versioned migrations; the content structure is applied with `directus/scripts/apply.mjs`, and the owner runs `directus/sql/unique-indexes.sql`).
 - Database reset: `Not configured` (no local database).
 - Package or artifact check: `Not configured` (nothing is packaged).
 - Documentation check: `bash .github/scripts/check-baseline.sh`.
@@ -92,8 +95,8 @@
 ## Testing rules
 
 - Test framework: Node.js built-in test runner (`node:test`).
-- Unit test location: `infra/infra.test.mjs` and `infra/deploy.test.mjs` for the infrastructure definitions and the deployment workflow, `infra/scripts/*.test.mjs` for the deployment scripts, and `.claude/hooks/*.test.mjs` for the agent guards.
-- Integration test location: Not configured - nothing is deployed yet.
+- Unit test location: `infra/infra.test.mjs` and `infra/deploy.test.mjs` for the infrastructure definitions and the deployment workflow, `infra/scripts/*.test.mjs` for the deployment scripts, `directus/*.test.mjs` and `directus/scripts/*.test.mjs` for the content definitions and their scripts, and `.claude/hooks/*.test.mjs` for the agent guards.
+- Integration test location: `directus/scripts/verify-live.mjs` checks a running instance in an owner-started session; the other tests use a fake Directus server.
 - Use the narrowest useful test while developing.
 - Run the broader relevant suite before reporting completion.
 - Prefer tests that assert externally observable behavior.
@@ -122,10 +125,10 @@
 ## Repository layout
 
 - Application entrypoint: `infra/main.bicep`.
-- Main source directory: `infra/`, with one module per concern in `infra/modules/`, the subscription-scope wrapper `infra/deploy.bicep`, and the deployment scripts in `infra/scripts/`.
-- Test directory: `infra/` and `.claude/hooks/`, next to the code they check.
+- Main source directory: `infra/`, with one module per concern in `infra/modules/`, the subscription-scope wrapper `infra/deploy.bicep`, and the deployment scripts in `infra/scripts/`; `directus/` holds the content structure, access rules and the scripts that apply them.
+- Test directory: `infra/`, `directus/` and `.claude/hooks/`, next to the code they check.
 - Configuration directory: `.claude/` for agent skills, agents, hooks and settings; `infra/main.bicepparam` for non-secret deployment parameters.
-- Documentation directory: `specs/` for specifications and plans; `infra/COST.md` for cost review; `infra/SETUP.md` for the owner's one-time deployment setup.
+- Documentation directory: `specs/` for specifications and plans; `infra/COST.md` for cost review; `infra/SETUP.md` for the owner's one-time deployment setup; `directus/SETUP.md` for applying the content structure and access rules.
 - Keep code in the directory that owns its behavior.
 - Avoid introducing a second location for an existing responsibility.
 - Keep private implementation details out of public interfaces.
@@ -145,6 +148,8 @@
 - Logging: send logs to one Log Analytics workspace with 30-day retention.
 - Configuration: non-secret values live in `infra/main.bicepparam`; secrets are `@secure()` parameters supplied at deployment time.
 - API or interface design: Not configured - this repository defines no API.
+- Content definitions: `directus/schema.json` is a normalized export, `directus/access.json` names policies, roles and folders, and `directus/apps.json` only seeds applications.
+- Access rules are shared by every application and never name one; adding an application needs only data.
 - Tag every resource with `owner`, `environment` and `purpose`, and deploy only to `canadaeast`.
 - Pin the Directus image through the `directusVersion` parameter; never use `latest`.
 
@@ -169,7 +174,7 @@
 - API contract location: Not configured - Directus provides the API; this repository defines none.
 - Route or command conventions: Not configured - no routes or commands are defined here.
 - Authentication model: Directus keeps its local email and password login; Microsoft sign-in (OpenID, one tenant, users matched by email, none created, no role granted) is specified in `specs/003-microsoft-single-sign-on/spec.md`.
-- Authorization model: Not configured - Directus roles and permissions are not defined here yet.
+- Authorization model: `directus/access.json` defines the read, preview and editor policies and the public file rule, as specified in `specs/005-content-model-and-access/spec.md`; custom rules need a Directus license that allows them.
 - Error response format: Not configured - this repository defines no API.
 - Versioning policy: Not configured - releases use Conventional Commits through release-please.
 - Validate untrusted input at the established boundary.
@@ -182,9 +187,10 @@
 ## Data and persistence
 
 - Primary data stores: Azure SQL Database (Basic) and the private `assets` blob container.
-- Schema location: Not configured - Directus owns its schema and system tables.
-- Migration location: Not configured - this repository has no migrations.
-- Data access boundary: Directus is the only intended database client, reached through the private endpoint.
+- Schema location: `directus/schema.json` holds the content collections and the custom fields on users and files; Directus owns its system tables.
+- Migration location: Not configured - no versioned migrations; applying only creates and updates, and composite unique indexes are in `directus/sql/unique-indexes.sql`.
+- Live changes: an agent applies to the live instance only in a session the owner starts for that purpose, through a dedicated account the owner revokes afterwards, and only after the owner approves the change. Tokens come from the environment and are never stored.
+- Data access boundary: Directus is the only intended database client, reached through the private endpoint; the exception is the owner running the reviewed index script.
 - Transaction convention: Not configured - no application code.
 - Retention policy: Not configured - backup retention is not set; Log Analytics keeps logs for 30 days.
 - Treat persisted data as durable and potentially sensitive.
@@ -281,4 +287,4 @@
 - Add a short reason to each `Not configured` value when it helps.
 - Keep the file aligned with `CLAUDE.md` and `.github/copilot-instructions.md` entrypoints.
 - Keep shared agent rules in this file rather than duplicating them in tool-specific files.
-- Last reviewed: 2026-11-28.
+- Last reviewed: 2026-12-02.
