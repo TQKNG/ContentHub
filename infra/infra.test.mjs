@@ -161,10 +161,11 @@ test("spec 004: the custom domain is declared with a managed certificate, bound 
   const app = sources["modules/app.bicep"];
   assert.match(app, /@allowed\(\[\n\s+'Disabled'\n\s+'SniEnabled'\n\]\)\nparam customDomainBinding string/);
   assert.match(app, /^param customDomain string$/m);
-  assert.match(app, /resource managedCertificate 'Microsoft\.App\/managedEnvironments\/managedCertificates@[\d-]+' = if \(customDomainBinding == 'SniEnabled'\) \{/);
+  assert.match(app, /resource managedCertificate 'Microsoft\.App\/managedEnvironments\/managedCertificates@[\d-]+' = if \(customDomainBinding == 'SniEnabled' && empty\(existingCertificateName\)\) \{/);
+  assert.match(app, /resource existingCertificate 'Microsoft\.App\/managedEnvironments\/managedCertificates@[\d-]+' existing = if \(customDomainBinding == 'SniEnabled' && !empty\(existingCertificateName\)\) \{/);
   assert.match(app, /parent: containerEnvironment/);
   assert.match(app, /subjectName: customDomain\n\s+domainControlValidation: 'CNAME'/);
-  assert.match(app, /customDomains: \[\n\s+\{\n\s+name: customDomain\n\s+bindingType: customDomainBinding\n\s+certificateId: customDomainBinding == 'SniEnabled' \? managedCertificate\.id : null/);
+  assert.match(app, /customDomains: \[\n\s+\{\n\s+name: customDomain\n\s+bindingType: customDomainBinding\n\s+certificateId: customDomainBinding == 'SniEnabled' \? \(empty\(existingCertificateName\) \? managedCertificate\.id : existingCertificate\.id\) : null/);
   assert.match(app, /\{ name: 'PUBLIC_URL', value: 'https:\/\/\$\{customDomain\}' \}/);
   assert.ok(!/defaultDomain/.test(app.slice(app.indexOf("env: ["))), "PUBLIC_URL must not use the generated domain");
   assert.match(app, /^output serviceHostname string = customDomain$/m);

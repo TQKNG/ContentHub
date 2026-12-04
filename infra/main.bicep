@@ -29,6 +29,7 @@ param customDomain string
   'SniEnabled'
 ])
 param customDomainBinding string
+param existingCertificateName string = ''
 
 var tags = {
   owner: owner
@@ -100,6 +101,7 @@ module app 'modules/app.bicep' = {
     microsoftClientSecret: microsoftClientSecret
     customDomain: customDomain
     customDomainBinding: customDomainBinding
+    existingCertificateName: existingCertificateName
   }
 }
 
