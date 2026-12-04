@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/TQKNG/ContentHub/compare/v0.5.0...v0.6.0) (2026-12-04)
+
+
+### Features
+
+* serve Directus at cms.khanhng.com with a managed certificate ([#18](https://github.com/TQKNG/ContentHub/issues/18)) ([319a721](https://github.com/TQKNG/ContentHub/commit/319a721429d9b0db923d3720185d763e1a032741))
+
 ## [0.5.0](https://github.com/TQKNG/ContentHub/compare/v0.4.0...v0.5.0) (2026-12-02)
 
 
