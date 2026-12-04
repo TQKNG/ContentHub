@@ -158,8 +158,10 @@ The DNS records stay with you in Cloudflare; the deployment never creates them.
 2. Add the Microsoft return address `https://cms.khanhng.com/auth/login/microsoft/callback` to the app registration from step 6b (Authentication > Web).
    Keep the old return address until the new one works.
 3. Look up the name of the certificate that already exists for `cms.khanhng.com` in the portal (the environment's managed certificates).
-   The definition names its certificate `cms-khanhng-com`; if the portal-made one has a different name or the deployment refuses the duplicate, remove the portal-made binding and certificate first so the deployment recreates them.
-   Use `managedCertificates` in the failure message to find the resource.
+   An environment allows one managed certificate per domain, so a second one fails with `DuplicateManagedCertificateInEnvironment`; use `managedCertificates` in the failure message to find the resource.
+   Do not delete it. Set `existingCertificateName` in both parameter files to that exact name (live: `cms.khanhng.com-contenth-261201040904`).
+   The deployment then reuses the certificate and creates none, and the preview should show no certificate creation.
+   Leave `existingCertificateName` empty on a new environment so the definition creates its own certificate (`cms-khanhng-com`).
 4. A new environment needs two merges: set `customDomainBinding` to `Disabled` in both parameter files and merge, wait for the hostname to attach, then set it to `SniEnabled` and merge again.
    The live environment already has the hostname, so it stays at `SniEnabled`.
 5. Merge. The run changes `PUBLIC_URL`, so the Directus license shows a mismatch until the next step.

@@ -27,6 +27,8 @@ param customDomain string
   'SniEnabled'
 ])
 param customDomainBinding string
+// A managed certificate already bound by hand (portal or CLI) owns the subject name in the environment, so a second one is refused. Name it here to reuse it; leave empty to have this template create one.
+param existingCertificateName string = ''
 
 var appName = '${namePrefix}-directus'
 
@@ -63,7 +65,12 @@ resource containerEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
-resource managedCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (customDomainBinding == 'SniEnabled') {
+resource existingCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' existing = if (customDomainBinding == 'SniEnabled' && !empty(existingCertificateName)) {
+  parent: containerEnvironment
+  name: existingCertificateName
+}
+
+resource managedCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (customDomainBinding == 'SniEnabled' && empty(existingCertificateName)) {
   parent: containerEnvironment
   name: replace(customDomain, '.', '-')
   location: location
@@ -91,7 +98,7 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
           {
             name: customDomain
             bindingType: customDomainBinding
-            certificateId: customDomainBinding == 'SniEnabled' ? managedCertificate.id : null
+            certificateId: customDomainBinding == 'SniEnabled' ? (empty(existingCertificateName) ? managedCertificate.id : existingCertificate.id) : null
           }
         ]
       }
