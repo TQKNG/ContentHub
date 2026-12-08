@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/TQKNG/ContentHub/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### Features
+
+* let the studio frame the Portfolio preview for visual editing ([#21](https://github.com/TQKNG/ContentHub/issues/21)) ([82ec4e8](https://github.com/TQKNG/ContentHub/commit/82ec4e83aa16e912d02dca304c69c3d54e61d483)), closes [#20](https://github.com/TQKNG/ContentHub/issues/20)
+
 ## [0.6.0](https://github.com/TQKNG/ContentHub/compare/v0.5.0...v0.6.0) (2026-12-04)
 
 
