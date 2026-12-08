@@ -121,6 +121,34 @@ Add an entry to `apps.json` and apply it again.
 This creates the registry entry, its folders and its two accounts, without changing `schema.json` or `access.json`.
 Then create the two tokens as in step 5.
 
+## Visual editing
+
+The studio's Visual Editor shows an application's preview site in a frame, so an editor can click content and edit it in place.
+The studio may frame only its own pages, `https://staging.khanhng.com` and `http://localhost:8080`, as set in `infra/modules/app.bicep` and specified in [the visual editing specification](../specs/006-visual-editing/spec.md).
+Framing another address needs a change to that file and a deployment.
+
+After the deployment, do these steps in order.
+
+1. Check that the policy lists both addresses in `frame-src`:
+
+   ```sh
+   curl -sI https://cms.khanhng.com/admin | grep -i content-security-policy
+   ```
+
+2. In the studio's project settings, enable the Visual Editor module in the module bar.
+3. In the Visual Editor section of the same settings, add these two addresses:
+
+   ```text
+   https://staging.khanhng.com/api/preview?key=<PREVIEW_KEY>&to=/
+   http://localhost:8080
+   ```
+
+   `<PREVIEW_KEY>` is the Portfolio preview key, kept in Vercel; never commit it.
+4. On the Portfolio's registry entry, set the public address to `https://www.khanhng.com` and the preview address to `https://staging.khanhng.com`.
+5. Open the Visual Editor, choose the staging address, and click a post title to check that it opens for editing.
+
+The Portfolio's own setup, including its preview key and framing rules, is in `docs/deployment.md` of the Portfolio repository.
+
 ## Changing the structure
 
 Make the change on a local or approved instance, then export it and review the difference.

@@ -77,7 +77,10 @@ The check scans for unresolved placeholders, runs the tests, and lints the Bicep
 │   ├── 004-custom-domain/
 │   │   ├── spec.md
 │   │   └── plan.md
-│   └── 005-content-model-and-access/
+│   ├── 005-content-model-and-access/
+│   │   ├── spec.md
+│   │   └── plan.md
+│   └── 006-visual-editing/
 │       ├── spec.md
 │       └── plan.md
 ├── directus/
