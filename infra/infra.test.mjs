@@ -176,3 +176,17 @@ test("spec 004: the domain settings are non-secret literals in the parameter fil
   assert.match(params, /^param customDomainBinding = '(?:Disabled|SniEnabled)'$/m);
   assert.ok(!/BEGIN [A-Z ]*CERTIFICATE|pfx|thumbprint/i.test(allBicep + params), "a certificate value is in the definitions");
 });
+
+test("spec 006: the studio may frame the Portfolio preview and the local server, besides what it framed before", () => {
+  const app = sources["modules/app.bicep"];
+  const value = app.match(/\{ name: 'CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC', value: '(.+?)' \}\n/)?.[1];
+  assert.ok(value, "the frame-src variable is missing");
+  assert.deepEqual(value.replaceAll(String.raw`\'`, "'").split(","), ["'self'", "blob:", "https://staging.khanhng.com", "http://localhost:8080"]);
+});
+
+test("spec 006: no other security policy directive or cross-origin rule is set", () => {
+  const app = sources["modules/app.bicep"];
+  const policy = [...app.matchAll(/name: '(CONTENT_SECURITY_POLICY_\w*)'/g)].map((match) => match[1]);
+  assert.deepEqual(policy, ["CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC"]);
+  assert.ok(!/name: 'CORS_/.test(app), "a CORS variable is set");
+});

@@ -213,6 +213,19 @@ test("the setup steps name every step in order", () => {
   }
 });
 
+test("spec 006: the Visual Editor steps name the module, both addresses and the registry entry, in order", () => {
+  const setup = read("directus/SETUP.md");
+  assert.ok(setup.includes("## Visual editing"), "missing section");
+  const section = setup.slice(setup.indexOf("## Visual editing"));
+  const steps = [/content-security-policy/i, /Visual Editor module/, /https:\/\/staging\.khanhng\.com/, /http:\/\/localhost:8080/, /public address/i, /preview address/i];
+  let position = 0;
+  for (const step of steps) {
+    const found = section.slice(position).search(step);
+    assert.ok(found >= 0, `missing or out of order: ${step}`);
+    position += found;
+  }
+});
+
 test("the project instructions, README and baseline check name the new paths", () => {
   const agents = read("AGENTS.md");
   assert.doesNotMatch(agents, /Directus owns its schema/);

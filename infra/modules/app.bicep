@@ -168,6 +168,8 @@ resource directusApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AUTH_MICROSOFT_SCOPE', value: 'openid profile email' }
             { name: 'AUTH_MICROSOFT_IDENTIFIER_KEY', value: 'email' }
             { name: 'AUTH_MICROSOFT_ALLOW_PUBLIC_REGISTRATION', value: 'false' }
+            // Visual Editor: the studio may frame the Portfolio preview and its local dev server. 'self' and blob: keep what child-src allowed before.
+            { name: 'CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC', value: '\'self\',blob:,https://staging.khanhng.com,http://localhost:8080' }
           ]
           // TCP probes: Directus 12.7.0 answers GET /server/health with 403 without a token, so an HTTP probe on it restarts a healthy container.
           probes: [
