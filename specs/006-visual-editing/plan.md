@@ -55,7 +55,7 @@ A parameter would only add plumbing through `main.bicep`, `deploy.bicep` and bot
 
 ## Order for the owner (also goes in `directus/SETUP.md`)
 
-1. Merge. The run restarts Directus with the new policy.
+1. Merge, which restarts Directus with the new policy.
 2. Check the header: `curl -sI https://cms.khanhng.com/admin | grep -i content-security-policy`.
 3. In the studio, enable the Visual Editor module and add both addresses.
 4. Set the Portfolio's public address to `https://www.khanhng.com` and its preview address to `https://staging.khanhng.com` on its registry entry.
